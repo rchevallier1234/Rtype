@@ -5,7 +5,6 @@ RED='\033[0;31m'
 YELLOW='\033[1;33m'
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
-RED='\033[0;31m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
@@ -211,26 +210,6 @@ install_utils() {
 install_make_cmake() {
     message "$INFO" "Checking if Make and CMake are already installed..."
 
-    is_package_installed() {
-        case "$install_package_manager" in
-            "apt")
-                dpkg -l | grep -q "$1"  > /dev/null 2>&1
-            ;;
-            "dnf")
-                dnf list installed "$1" > /dev/null 2>&1
-            ;;
-            "yum")
-                yum list installed "$1" > /dev/null 2>&1
-            ;;
-            "pacman")
-                pacman -Qs "$1" > /dev/null 2>&1
-            ;;
-            "apk")
-                apk info | grep -q "$1"
-            ;;
-        esac
-    }
-
     if is_package_installed "make" && is_package_installed "cmake"; then
         message "$SUCCESS" "Make and CMake are already installed."
         return 0
@@ -297,9 +276,9 @@ install_make_cmake() {
 }
 
 install_package_manager() {
-    VCPKG_ROOT="$HOME/vcpkg"
+    VCPKG_ROOT="${VCPKG_ROOT:-$HOME/vcpkg}"
     export VCPKG_ROOT
-    source ~/.bashrc
+    export PATH="$VCPKG_ROOT:$PATH"
 
     if [ -d "$VCPKG_ROOT" ]; then
         message "$SUCCESS" "vcpkg is already installed in $VCPKG_ROOT."
@@ -345,7 +324,6 @@ install_dependencies() {
     case "$install_package_manager" in
         "apt")
             sudo apt update > /dev/null 2>&1
-            sudo apt upgrade -y > /dev/null 2>&1
             sudo apt install -y build-essential libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev > /dev/null 2>&1
         ;;
         "dnf")
@@ -395,18 +373,32 @@ main () {
     install_utils
     install_make_cmake
     install_package_manager
-    source ~/.bashrc
     install_dependencies
     message "$INFO" "Building R-Type project..."
-    cd R-Type-epitech
+    REPO_DIR="${1:-}"
+    if [ -z "$REPO_DIR" ]; then
+        if [ -f "Makefile" ]; then
+            REPO_DIR="."
+        elif [ -d "Rtype" ]; then
+            REPO_DIR="Rtype"
+        elif [ -d "R-Type-epitech" ]; then
+            REPO_DIR="R-Type-epitech"
+        else
+            message "$ERROR" "Project directory not found. Pass it as an argument: $0 <repo_dir>"
+            exit 84
+        fi
+    fi
+    cd "$REPO_DIR" || exit 84
     make release
-    sudo ln "$(pwd)/r-type_client" ../r-type_client
-    sudo ln "$(pwd)/r-type_server" ../r-type_server
-    cp -r assets ../
-    cp -r lib ../
-    cp -r config ../
-    cd ..
+    if [ "$REPO_DIR" != "." ]; then
+        sudo ln "$(pwd)/r-type_client" ../r-type_client
+        sudo ln "$(pwd)/r-type_server" ../r-type_server
+        cp -r assets ../
+        cp -r lib ../
+        cp -r config ../
+        cd ..
+    fi
     message "$SUCCESS" "Installation completed successfully."
 }
 
-main
+main "$@"

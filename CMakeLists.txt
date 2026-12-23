@@ -1,24 +1,23 @@
 # Minimum required version of CMake
 cmake_minimum_required(VERSION 3.10)
 
+if(WIN32 AND DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+    set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+        CACHE STRING "")
+    message(STATUS "Using VCPKG toolchain file: ${CMAKE_TOOLCHAIN_FILE}")
+endif()
+
+# Project name
+project(r-type)
+
+# C++ standard
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 if(WIN32)
-    # Project name
-    project(r-type)
-
-    if(DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-        set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
-            CACHE STRING "")
-        message(STATUS "Using VCPKG toolchain file: ${CMAKE_TOOLCHAIN_FILE}")
-    endif()
-
-    project(r-type)
-
     # Compiler flags
-    set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W4")
     add_definitions(-D_WIN32_WINNT=0x0601)
-
-    add_compile_options(/w)
 
     find_package(Boost 1.70 REQUIRED COMPONENTS system asio)
     if (Boost_FOUND)
@@ -72,11 +71,7 @@ if(WIN32)
     target_link_libraries(r-type_server NetworkEngine GameEngine PhysicEngine AudioEngine RenderingEngine ${Boost_LIBRARIES} sfml-system sfml-window sfml-graphics sfml-network sfml-audio libconfig::libconfig++)
 
 else()
-    # Project name
-    project(r-type)
-
     # Compiler flags
-    set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wshadow")
 
     # Find and configure Boost
@@ -91,6 +86,11 @@ else()
         include_directories(${SFML_INCLUDE_DIR})
     endif()
 
+    # Find and configure libconfig++
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LIBCONFIG REQUIRED libconfig++)
+    include_directories(${LIBCONFIG_INCLUDE_DIRS})
+
     # Recursively find source files for each binary
     file(GLOB_RECURSE SRC_CLIENT "src/client/*.cpp" "src/shared/*.cpp")
     file(GLOB_RECURSE SRC_SERVER "src/server/*.cpp" "src/shared/*.cpp")
@@ -103,18 +103,18 @@ else()
     add_library(RenderingEngine SHARED ${SRC_CLIENT})
 
     # Link libraries and dependencies
-    target_link_libraries(GameEngine sfml-system sfml-window sfml-graphics sfml-network sfml-audio -lconfig++ ${Boost_LIBRARIES})
+    target_link_libraries(GameEngine sfml-system sfml-window sfml-graphics sfml-network sfml-audio ${LIBCONFIG_LIBRARIES} ${Boost_LIBRARIES})
     target_link_libraries(RenderingEngine sfml-system sfml-window sfml-graphics sfml-network sfml-audio ${Boost_LIBRARIES})
 
     # Create the client executable
     add_executable(r-type_client ${SRC_CLIENT})
 
     # Linkage for SFML and Boost libraries
-    target_link_libraries(r-type_client sfml-system sfml-window sfml-graphics sfml-network sfml-audio -lconfig++ ${Boost_LIBRARIES})
+    target_link_libraries(r-type_client sfml-system sfml-window sfml-graphics sfml-network sfml-audio ${LIBCONFIG_LIBRARIES} ${Boost_LIBRARIES})
 
     # Create the server executable
     add_executable(r-type_server ${SRC_SERVER})
 
     # Linkage for SFML and Boost libraries
-    target_link_libraries(r-type_server sfml-system sfml-window sfml-graphics sfml-network sfml-audio -lconfig++ ${Boost_LIBRARIES})
+    target_link_libraries(r-type_server sfml-system sfml-window sfml-graphics sfml-network sfml-audio ${LIBCONFIG_LIBRARIES} ${Boost_LIBRARIES})
 endif()

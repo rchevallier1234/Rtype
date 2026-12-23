@@ -1,11 +1,11 @@
 ##
 ## EPITECH PROJECT, 2024
-## R-Type-epitech [WSL: Ubuntu]
+## R-Type
 ## File description:
 ## Makefile
 ##
 
-.PHONY: all clean fclean re tests_run release doc
+.PHONY: all clean fclean re tests_run release asset_editor linter format doc
 
 # Colors
 GREEN = \033[1;32m
@@ -21,7 +21,7 @@ FAILURE = [$(RED)✘$(RESET)]
 all:
 	@echo "$(RUNNING) Starting project build"
 	@mkdir -p build
-	@cd build && cmake .. && make
+	@cd build && cmake .. && $(MAKE) -j$$(nproc 2>/dev/null || echo 1)
 	@cp build/r-type_server build/r-type_client ./
 	@cp build/libNetworkEngine.so build/libGameEngine.so build/libRenderingEngine.so build/libPhysicEngine.so build/libAudioEngine.so lib/
 	@echo "$(SUCCESS) Project compiled successfully"
@@ -31,7 +31,7 @@ re: fclean all
 release:
 	@echo "$(RUNNING) Starting project build (release mode)"
 	@mkdir -p release/build
-	@cd release/build && cmake -DCMAKE_TOOLCHAIN_FILE=$(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake .. && make
+	@cd release/build && cmake -DCMAKE_TOOLCHAIN_FILE=$(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake .. && $(MAKE) -j$$(nproc 2>/dev/null || echo 1)
 	@cp release/build/r-type_server release/build/r-type_client ./
 	@cp release/build/libNetworkEngine.so release/build/libGameEngine.so release/build/libRenderingEngine.so release/build/libPhysicEngine.so release/build/libAudioEngine.so lib/
 	@echo "$(SUCCESS) Project compiled successfully (release mode)"
@@ -39,14 +39,14 @@ release:
 asset_editor:
 	@echo "$(RUNNING) Starting asset editor build"
 	@mkdir -p src/asset_editor/build
-	@cd src/asset_editor/build && cmake .. && make
+	@cd src/asset_editor/build && cmake .. && $(MAKE) -j$$(nproc 2>/dev/null || echo 1)
 	@cp src/asset_editor/build/r-type_asset_editor ./
 	@rm -rf src/asset_editor/build
 	@echo "$(SUCCESS) Asset editor compiled successfully"
 
 clean:
 	@echo "$(RUNNING) Cleaning build directory"
-	@rm -rf build release/build
+	@rm -rf build release/build tests/build src/asset_editor/build
 	@echo "$(SUCCESS) Cleaned successfully"
 
 fclean: clean
@@ -55,21 +55,19 @@ fclean: clean
 	@rm -f lib/libNetworkEngine.so lib/libGameEngine.so lib/libRenderingEngine.so lib/libPhysicEngine.so lib/libAudioEngine.so
 	@echo "$(SUCCESS) Binaries and libraries removed successfully"
 
-re: fclean all
-
 linter:
 	@echo "$(RUNNING) Checking coding style"
-	@find ./ -name "*.cpp" -o -name "*.hpp" | xargs clang-format --dry-run -Werror
+	@find src tests -type f \( -name "*.cpp" -o -name "*.hpp" \) -exec clang-format --dry-run -Werror {} +
 
 format:
 	@echo "$(RUNNING) Formatting code"
-	@find ./ -name "*.cpp" -o -name "*.hpp" | xargs clang-format -i
+	@find src tests -type f \( -name "*.cpp" -o -name "*.hpp" \) -exec clang-format -i {} +
 	@echo "$(SUCCESS) Code formatted successfully"
 
 tests_run:
 	@echo "$(RUNNING) Compiling and running tests"
 	@mkdir -p tests/build
-	@cd tests/build && cmake .. && make
+	@cd tests/build && cmake .. && $(MAKE) -j$$(nproc 2>/dev/null || echo 1)
 	@./tests/build/tests_client
 	@echo "$(SUCCESS) Tests executed successfully"
 

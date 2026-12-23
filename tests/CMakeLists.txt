@@ -6,6 +6,7 @@ project(r-type_tests)
 
 # Compiler flags
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wshadow")
 
 # Find and configure Boost
@@ -23,9 +24,10 @@ endif()
 # Recursively find source files
 file(GLOB_RECURSE SRC_FILES "${CMAKE_SOURCE_DIR}/../src/*.cpp")
 
-# Exclude client and server main.cpp files
+# Exclude executable entry points (client, server, asset editor)
 list(REMOVE_ITEM SRC_FILES "${CMAKE_SOURCE_DIR}/../src/client/main.cpp")
 list(REMOVE_ITEM SRC_FILES "${CMAKE_SOURCE_DIR}/../src/server/main_server.cpp")
+list(REMOVE_ITEM SRC_FILES "${CMAKE_SOURCE_DIR}/../src/asset_editor/main.cpp")
 
 # Recursively find test files
 file(GLOB_RECURSE TEST_SOURCES "client/*.cpp")

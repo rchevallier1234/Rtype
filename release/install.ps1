@@ -1,3 +1,21 @@
+param(
+    [string]$RepoDir = ""
+)
+
+$ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($RepoDir)) {
+    if (Test-Path "$PSScriptRoot\Rtype\release\CMakeLists.txt") {
+        $RepoDir = "$PSScriptRoot\Rtype"
+    } elseif (Test-Path "$PSScriptRoot\R-Type-epitech\release\CMakeLists.txt") {
+        $RepoDir = "$PSScriptRoot\R-Type-epitech"
+    } elseif (Test-Path "$PSScriptRoot\release\CMakeLists.txt") {
+        $RepoDir = "$PSScriptRoot"
+    } else {
+        throw "Could not locate project repository directory."
+    }
+}
+
 if (-not (Get-Command choco -ErrorAction SilentlyContinue)) {
     Write-Host "Installing Chocolatey..."
     Set-ExecutionPolicy Bypass -Scope Process -Force; `
@@ -28,10 +46,10 @@ vcpkg install sfml boost-asio libconfig
 
 New-Item -Path "$PSScriptRoot\build" -ItemType Directory -Force
 Set-Location "$PSScriptRoot\build"
-cmake -DCMAKE_TOOLCHAIN_FILE="$env:ProgramFiles\vcpkg\scripts\buildsystems\vcpkg.cmake" "$PSScriptRoot\R-Type-epitech\release"
+cmake -DCMAKE_TOOLCHAIN_FILE="$env:ProgramFiles\vcpkg\scripts\buildsystems\vcpkg.cmake" "$RepoDir\release"
 cmake --build . --config Release
 
-$binDir = "$PSScriptRoot\R-Type-epitech\release\bin\Release"
+$binDir = "$RepoDir\release\bin\Release"
 $destinationDir = "$PSScriptRoot"
 
 $clientExe = "$binDir\r-type_client.exe"
@@ -74,7 +92,7 @@ foreach ($dll in $dlls) {
     Move-Item -Path $dll.FullName -Destination $destinationDir
 }
 
-$assetsSrc = "$PSScriptRoot\R-Type-epitech\assets"
+$assetsSrc = "$RepoDir\assets"
 $assetsDst = "$PSScriptRoot\assets"
 
 if (Test-Path $assetsSrc) {
@@ -83,13 +101,13 @@ if (Test-Path $assetsSrc) {
     Write-Host "Assets directory not found!"
 }
 
-if (Test-Path "$PSScriptRoot\R-Type-epitech\lib") {
-    Copy-Item -Path "$PSScriptRoot\R-Type-epitech\lib\*" -Destination "$PSScriptRoot\lib" -Recurse
+if (Test-Path "$RepoDir\lib") {
+    Copy-Item -Path "$RepoDir\lib\*" -Destination "$PSScriptRoot\lib" -Recurse
 } else {
     Write-Host "Lib directory not found!"
 }
 
-$configSrc = "$PSScriptRoot\R-Type-epitech\config"
+$configSrc = "$RepoDir\config"
 $configDst = "$PSScriptRoot\config"
 
 if (Test-Path $configSrc) {

@@ -1,21 +1,21 @@
 cmake_minimum_required(VERSION 3.10)
 
+if(DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+    set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+        CACHE STRING "")
+    message(STATUS "Using VCPKG toolchain file: ${CMAKE_TOOLCHAIN_FILE}")
+endif()
+
+project(r-type)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 if(WIN32)
     message(STATUS "Building for Windows")
 
-    if(DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-        set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
-            CACHE STRING "")
-        message(STATUS "Using VCPKG toolchain file: ${CMAKE_TOOLCHAIN_FILE}")
-    endif()
-
-    project(r-type)
-
-    set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W4")
     add_definitions(-D_WIN32_WINNT=0x0601)
-
-    add_compile_options(/w)
 
     find_package(boost_asio CONFIG REQUIRED)
     find_package(boost_system CONFIG REQUIRED)
@@ -69,15 +69,6 @@ if(WIN32)
 else()
     message(STATUS "Building for Linux")
 
-    if(DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-        set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
-            CACHE STRING "")
-        message(STATUS "Using VCPKG toolchain file: ${CMAKE_TOOLCHAIN_FILE}")
-    endif()
-
-    project(r-type)
-
-    set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wshadow")
 
     find_package(Boost 1.70 REQUIRED COMPONENTS system asio)
