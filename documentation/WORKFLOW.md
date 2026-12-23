@@ -45,8 +45,8 @@ Below is a detailed breakdown of each job in the workflow.
                                           v
                             +----------------------------+
                             | release_mode_test_windows  |
-                            | (Sets up and tests the     |
-                            |  release mode on Windows) |
+                            | (Currently disabled /      |
+                            |  commented out in CI)      |
                             +----------------------------+
                                           |
                                           v
@@ -102,8 +102,8 @@ Below is a detailed breakdown of each job in the workflow.
      - Sets up a test environment to simulate the release mode using `expect` to interact with the installer.
      - Verifies that the binaries in release mode are created (`r-type_client`, `r-type_server`).
 
-4. **release_mode_test_windows**:
-   - **Triggered by**: `pull_request` on `main`
+4. **release_mode_test_windows** *(currently disabled / commented out in `.github/workflows/main.yml`)*:
+   - **Triggered by**: `pull_request` on `main` (when enabled)
    - **Runs on**: Windows
    - **Steps**:
      - Checks out the code.
@@ -130,11 +130,11 @@ Below is a detailed breakdown of each job in the workflow.
      - Uploads the release assets to GitHub using `upload-release-asset`.
 
 7. **push_to_mirror**:
-   - **Triggered by**: Completion of `release_mode_test_linux` and `release_mode_test_windows`
+   - **Triggered by**: Completion of `release_mode_test_linux` (`release_mode_test_windows` is currently commented out)
    - **Runs on**: Ubuntu
    - **Steps**:
      - Checks out the code.
      - Mirrors the repository to a different target repository using the `pixta-dev/repository-mirroring-action`.
 
 ## Conclusion:
-This CI/CD workflow ensures that each pull request on the `main` branch is tested and compiled properly for both Linux and Windows. Once a pull request is merged, new releases are automatically created and uploaded for both platforms, and the repository is mirrored to an external location.
+This CI/CD workflow tests and compiles each pull request on the `main` branch for Linux (with the Windows test job currently commented out). Once a pull request is merged, new releases are created and uploaded for both platforms, and the repository is mirrored to an external location.

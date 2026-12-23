@@ -66,7 +66,7 @@ Represents the game’s end screen or victory screen.
 
 To add a new level in `Game`, define a new entry in `Menu.Game.level` with the necessary keys:
 
-```lua
+```conf
 {
     levelId = 8,
     backgrounds = (
@@ -78,3 +78,4 @@ To add a new level in `Game`, define a new entry in `Menu.Game.level` with the n
     },
     sceneConfig = "config/scenes/Level_6.cfg"
 }
+```

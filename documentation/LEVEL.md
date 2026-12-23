@@ -64,7 +64,7 @@ Each `scene` contains multiple `entities`, each represented by an object with sp
 ## Entity Examples
 
 ### Example 1: Enemy with Straight Shooting
-```lua
+```conf
 {
     code = 0x50,
     number = 5,
@@ -94,3 +94,4 @@ Each `scene` contains multiple `entities`, each represented by an object with sp
         }
     }
 }
+```

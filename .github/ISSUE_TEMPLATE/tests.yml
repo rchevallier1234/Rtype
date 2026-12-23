@@ -1,7 +1,6 @@
 name: Tests
 description: Add, update or delete tests
 labels: ["tests"]
-projects: ["AdamLesage/Projects/R-Type-epitech"]
 
 body:
 
@@ -26,4 +25,4 @@ body:
   - type: textarea
     id: context
     attributes:
-      label: Put here any additionnal content like screenshots or videos (optional)
+      label: Put here any additional content like screenshots or videos (optional)

@@ -1,7 +1,6 @@
 name: Bug Report
 description: Reporting a bug and the steps to reproduce it
 labels: ["bug"]
-projects: ["AdamLesage/Projects/R-Type-epitech"]
 
 body:
 

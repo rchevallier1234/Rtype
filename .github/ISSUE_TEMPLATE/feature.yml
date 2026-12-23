@@ -1,7 +1,6 @@
 name: New feature
 description: Suggestion or request for adding a feature
 labels: ["enhancement"]
-projects: ["AdamLesage/Projects/R-Type-epitech"]
 
 body:
 

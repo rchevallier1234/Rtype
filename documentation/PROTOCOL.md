@@ -182,15 +182,15 @@ This document describes the protocol used to communicate between the server and 
 - **Entity ID:** 4 bytes.
 
 
-## Number connected player
+## Number Connected Players
 | Type  | Number Player |
 |-------|---------------|
 | 0x39  | 0x00000001    |
 
 - **Type:** 1 byte (0x39 for "Number player").
-- **number player:** 4 bytes.
+- **Number player:** 4 bytes.
 
-## Level update
+## Level Update
 | Type  | New Level     |
 |-------|---------------|
 | 0x3a  | 0x00000001    |
@@ -198,11 +198,13 @@ This document describes the protocol used to communicate between the server and 
 - **Type:** 1 byte (0x3a for "New Level").
 - **New Level:** 4 bytes.
 
-## Calculate network latency
-| Type |      Ping      |
-| 0x99 | 0x000003E8     |
+## Calculate Network Latency
+| Type | Ping       |
+|------|------------|
+| 0x99 | 0x000003E8 |
+
 - **Type:** 1 byte (0x99 for "Ping").
-- **ping:** 4 bytes.
+- **Ping:** 4 bytes.
 
 # Client-to-Server Protocol: Player Input and Start Game
 
@@ -218,7 +220,10 @@ This message is used by the client to send the player's inputs, such as movement
 | 5           | Input Flags  | 1               | Flags representing the input: movement, actions, etc.         |
 
 ### Example:
-| **0x40** | **0x00000100** | **0x01** | **0x00000FA0** | **0x42C80000** | **0x42960000** |
+| Type     | Player ID      | Input Flags |
+|----------|----------------|-------------|
+| **0x40** | **0x00000100** | **0x01**    |
+
 - **0x40:** Type (Player Input).
 - **0x00000100:** Player ID (e.g., player with ID 1).
 - **0x01:** Input flags (ascii number).
@@ -232,7 +237,10 @@ This message is sent from the client to the server when the player is ready to s
 | 1           | Player ID    | 4               | Unique ID of the player requesting to start the game.          |
 
 ### Example:
-| **0x41** | **0x00000100** | **0x01** | **0x00000FA0** |
+| Type     | Player ID      |
+|----------|----------------|
+| **0x41** | **0x00000100** |
+
 - **0x41:** Type (Start Game).
 - **0x00000100:** Player ID.
 
@@ -241,8 +249,8 @@ This message is sent from the client to the server when the player is ready to s
 |-------|--------------|--------------|--------------|
 | 0x42  |     0x03     | 0x42f60000   | 0x42960000   |
 
-- **Type:** 1 byte (0x43 for "enemy creation").
-- **Entity Type:** 1 byte (0x03 for "basic ennemy").
+- **Type:** 1 byte (0x42 for "enemy creation").
+- **Entity Type:** 1 byte (0x03 for "basic enemy").
 - **Position X:** 4 bytes (e.g., 0x42e00000 for X position of 112.0).
 - **Position Y:** 4 bytes (e.g., 0x41a00000 for Y position of 20.0).
 #### From 0x03 to 0x20
@@ -262,35 +270,35 @@ This message is sent from the client to the server when the player is ready to s
 
 - **Type:** 1 byte (0x44 for "Entity Wave Creation").
 
-## Godmode enable/disable 
+## Godmode Enable/Disable
 | Type  | enable/disable |
 |-------|----------------|
 | 0x45  |   0x01 0x02    |
 
-- **Type:** 1 byte (0x45 for "Godmode enable/disable ").
-- **enable/disable:** 1 byte (0x01 for "enable" 0x02 for "disable").
+- **Type:** 1 byte (0x45 for "Godmode enable/disable").
+- **enable/disable:** 1 byte (0x01 for "enable", 0x02 for "disable").
 
-## set shoot speed 
+## Set Shoot Speed
 | Type  | speed |
 |-------|-------|
 | 0x46  | > 0.1 |
 
-- **Type:** 1 byte (0x46 for "set shoot speed ").
+- **Type:** 1 byte (0x46 for "set shoot speed").
 - **speed:** 4 bytes (0x41a00000 for a speed of 20.0).
 
-## Player Teleportation 
+## Player Teleportation
 | Type  | Position X   | Position Y   |
 |-------|--------------|--------------|
 | 0x47  | 0x42f60000   | 0x42960000   |
 
-- **Type:** 1 byte (0x47 for "Player Telportation").
+- **Type:** 1 byte (0x47 for "Player Teleportation").
 - **Position X:** 4 bytes (e.g., 0x42e00000 for X position of 112.0).
 - **Position Y:** 4 bytes (e.g., 0x41a00000 for Y position of 20.0).
 
-## set lives 
+## Set Lives
 | Type  | lives |
 |-------|-------|
 | 0x48  |  >10  |
 
 - **Type:** 1 byte (0x48 for "set lives").
-- **speed:** 4 bytes (0x41a00000 for 20hp / 2 lives).
+- **lives:** 4 bytes (0x41a00000 for 20hp / 2 lives).

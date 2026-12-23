@@ -113,17 +113,20 @@ Libconfig was selected for its straightforward handling of configuration data, a
 
 ## Security
 
-### Choice: Binary Protocol with Encryption
+### Current Approach: Unencrypted Binary Protocol over UDP
 
-- **Advantages**:
-  - **Obfuscation**: The binary format is less human-readable, complicating unauthorized data interception.
-  - **Injection Protection**: Fixed-size fields reduce the risk of injection attacks common in text-based protocols.
+- **Current State**:
+  - The project uses a compact binary protocol directly over UDP without transport-layer encryption.
+  - Fixed-size binary fields simplify parsing and avoid text-based injection issues, though binary encoding alone does not provide confidentiality or authentication.
 
-- **Alternatives**:
-  - **Text-Based Protocols with Encryption**:
-    - **Advantages**: Easier to debug and test.
-    - **Disadvantages**: More susceptible to injection attacks and larger data sizes.
+- **Alternatives / Future Improvements**:
+  - **DTLS (Datagram TLS) / Encrypted UDP Payloads**:
+    - **Advantages**: Adds confidentiality, integrity, and endpoint authentication while preserving UDP's low-latency behavior.
+    - **Disadvantages**: Extra handshake, key-management, and per-packet overhead.
+  - **Text-Based Protocols with TLS**:
+    - **Advantages**: Easier to debug and widely supported.
+    - **Disadvantages**: Larger packet sizes and higher latency, less suited for real-time action games.
 
 ### Conclusion:
-The binary protocol, combined with encryption mechanisms like TLS/SSL, was chosen for its security benefits, particularly in protecting data integrity and confidentiality.
+For the scope of this project, a plain binary UDP protocol was used to keep latency and complexity low. Adding transport encryption (such as DTLS) and packet authentication/validation would be the natural next step for a production deployment.
 

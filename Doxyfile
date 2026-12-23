@@ -1,5 +1,5 @@
 # Path to the main page
-INPUT = README.md src/ include/  # Ajoutez les dossiers de votre projet pour inclure le code C++
+INPUT = README.md src/
 RECURSIVE = YES
 
 # Set this to YES to generate documentation for all classes, structs, functions, and more.
@@ -13,7 +13,7 @@ EXTRACT_PROTECTED = YES
 EXTRACT_STATIC = YES
 
 # Define the project name
-PROJECT_NAME = "R-Type Epitech"
+PROJECT_NAME = "R-Type"
 
 # Generate HTML documentation
 GENERATE_HTML = YES
@@ -38,8 +38,7 @@ GENERATE_LATEX = YES
 PDF_HYPERLINKS = YES  # Enable hyperlinks in the PDF
 USE_PDFLATEX = YES
 
-# Command to generate the PDF file after generating LaTeX files
-GENERATE_LATEXPDF = YES  # Custom option, run pdflatex manually if not supported directly
+# Run pdflatex manually in docs/latex/ to generate the PDF file
 
 # Advanced options for better class documentation structure
 SORT_MEMBER_DOCS = YES
@@ -59,6 +58,3 @@ EXTRACT_NAMESPACE = YES
 # Enable documentation for files and directories
 SHOW_FILES = YES
 SHOW_NAMESPACES = YES
-
-# Allow for documentation of friend classes/functions
-EXTRACT_ALL = YES

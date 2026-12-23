@@ -1,4 +1,3 @@
-
 # Contributing
 
 ### Commit Message Header
@@ -7,11 +6,7 @@
     │       │             │
     │       │             └─⫸ Summary in present tense. Not capitalized. No period at the end.
     │       │
-    │       └─⫸ Commit Scope: animations|bazel|benchpress|common|compiler|compiler-cli|core|
-    │                          elements|forms|http|language-service|localize|platform-browser|
-    │                          platform-browser-dynamic|platform-server|router|service-worker|
-    │                          upgrade|zone.js|packaging|changelog|docs-infra|migrations|ngcc|ve|
-    │                          devtools
+    │       └─⫸ Commit Scope: client|server|ecs|network|editor|config|build|ci|docs|tests|repo
     │
     └─⫸ Commit Type: build|ci|docs|feat|fix|perf|refactor|test
 
@@ -21,8 +16,8 @@ The `<type>` and `<summary>` fields are mandatory, the `(<scope>)` field is opti
 
 Must be one of the following:
 
-- `build`: Changes that affect the build system or external dependencies (example scopes: gulp, broccoli, npm)
-- `ci`: Changes to our CI configuration files and scripts (examples: CircleCi, SauceLabs)
+- `build`: Changes that affect the build system or external dependencies (example scopes: cmake, make, vcpkg)
+- `ci`: Changes to our CI configuration files and scripts (example: GitHub Actions)
 - `docs`: Documentation only changes
 - `feat`: A new feature
 - `fix`: A bug fix
@@ -32,41 +27,22 @@ Must be one of the following:
 
 #### Scope
 
-The scope should be the name of the npm package affected (as perceived by the person reading the changelog generated from commit messages).
+The scope should be the part of the project affected (as perceived by the person reading the changelog generated from commit messages).
 
 The following is the list of supported scopes:
 
-- animations
-- bazel
-- benchpress
-- common
-- compiler
-- compiler-cli
-- core
-- elements
-- forms
-- http
-- language-service
-- localize
-- platform-browser
-- platform-browser-dynamic
-- platform-server
-- router
-- service-worker
-- upgrade
-- zone.js
-
-Exceptions to the "use package name" rule:
-
-- `packaging`: changes that affect npm package layout (e.g., public path changes, package.json modifications, etc.).
-- `changelog`: updates to the release notes in `CHANGELOG.md`.
-- `dev-infra`: changes within `/scripts` and `/tools`.
-- `docs-infra`: docs-app (angular.io) related changes.
-- `migrations`: changes to ng update migrations.
-- `ngcc`: Angular Compatibility Compiler changes.
-- `ve`: ViewEngine (legacy compiler/renderer) changes.
-- `devtools`: browser extension changes.
-- `none/empty string`: useful for changes across all packages (e.g., `test` or `docs`).
+- `client`: Client launcher, Mediator, or engines (`GameEngine`, `RenderingEngine`, `AudioEngine`, `PhysicEngine`, `NetworkEngine`)
+- `server`: Authoritative UDP server and game logic
+- `ecs`: Shared ECS (`Registry`, `sparse_array`, components, systems)
+- `network`: Binary protocol and networking layer
+- `editor`: Standalone scene/level editor (`r-type_asset_editor`)
+- `config`: Configuration files under `config/`
+- `build`: `Makefile`, CMake configurations, and installers
+- `ci`: GitHub Actions workflows
+- `docs`: Documentation files
+- `tests`: Unit tests
+- `repo`: Repository-wide maintenance
+- `none/empty string`: useful for changes across the whole project (e.g., `test` or `docs`).
 
 #### Summary
 
