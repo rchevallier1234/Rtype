@@ -188,10 +188,11 @@ void NetworkSender::sendStateChange(int id_entity, char newState, int clientId) 
 void NetworkSender::sendPing(std::string timeCode) {
     // finir et ajouter à une méthode à protocol parsing.
     // protocl parsing fichier de config dans le constructeur de game engine, bouger le fichier de config.
-    std::vector<char> data(strlen(timeCode.c_str()) + 1);
+    const std::size_t len = timeCode.size();
+    std::vector<char> data(len + 2);
     data[0] = 0x99;
-    std::memcpy(&data[1], timeCode.c_str(), strlen(timeCode.c_str()));
-    std::memcpy(&data[strlen(timeCode.c_str()) + 1], "\0", 1);
+    std::memcpy(&data[1], timeCode.data(), len);
+    data[len + 1] = '\0';
     this->_network->sendToAll(data.data(), data.size());
 }
 
