@@ -1,140 +1,49 @@
 # WORKFLOW.md - CI/CD Workflow for R-Type Project
 
 ## Overview
-This document outlines the Continuous Integration and Continuous Deployment (CI/CD) workflow for the **R-Type** project. It uses **GitHub Actions** to automate the process of building, testing, releasing, and mirroring the repository.
+
+This document outlines the Continuous Integration and Continuous Deployment (CI/CD) workflow for **R-Type**, defined in [`.github/workflows/main.yml`](../.github/workflows/main.yml).
 
 ### Workflow Triggers
-The workflow is triggered by two main events:
-- **pull_request** on the `main` branch.
-- **push** on the `main` branch after a pull request is merged.
 
-### Workflow Structure
-The workflow is structured in jobs that perform tasks like building the project, running tests, releasing builds, and mirroring the repository.
+The workflow runs on:
+- **`pull_request`** targeting the `main` branch.
+- **`push`** to the `main` branch.
 
-### Jobs and Steps
-Below is a detailed breakdown of each job in the workflow.
+### Pipeline Diagram
 
-## ASCII Diagram of Workflow:
+```text
+  pull_request / push (main)
+     ├── build_linux
+     │     ├── Install build dependencies (CMake, Boost, SFML, libconfig++)
+     │     ├── Build r-type_client, r-type_server, and 5 engine .so libraries
+     │     └── Build r-type_asset_editor
+     └── lint (non-blocking)
+           └── Check C++ formatting with clang-format (make linter)
 
-```
-                            +--------------------------+
-                            |    pull_request (main)   |
-                            +--------------------------+
-                                          |
-                                          v
-                            +----------------------------+
-                            |    build_cross_platform    |
-                            |   (Installs dependencies,  |
-                            |     builds the project)    |
-                            +----------------------------+
-                                          |
-                                          v
-                            +----------------------------+
-                            |     check_compilation      |
-                            |   (Verifies the build by   |
-                            |    compiling with make)    |
-                            +----------------------------+
-                                          |
-                                          v
-                            +----------------------------+
-                            |  release_mode_test_linux   |
-                            | (Sets up and tests the     |
-                            |  release mode on Linux)   |
-                            +----------------------------+
-                                          |
-                                          v
-                            +----------------------------+
-                            | release_mode_test_windows  |
-                            | (Currently disabled /      |
-                            |  commented out in CI)      |
-                            +----------------------------+
-                                          |
-                                          v
-                            +---------------------------+
-                            |       push_to_mirror      |
-                            | (Mirrors the repo after   |
-                            |  tests pass)              |
-                            +---------------------------+
-
-                            +----------------------------+
-                            |        push (main)         |
-                            |  (After PR merge on main)  |
-                            +----------------------------+
-                                          |
-                                          v
-                            +----------------------------+
-                            |    create_linux_release    |
-                            | (Creates and uploads Linux |
-                            |       release assets)      |
-                            +----------------------------+
-                                          |
-                                          v
-                            +----------------------------+
-                            |   create_windows_release   |
-                            | (Creates and uploads       |
-                            |   Windows release assets)  |
-                            +----------------------------+
+  push (main) — after build_linux succeeds
+     ├── create_linux_release
+     │     └── Package tar.gz and publish via softprops/action-gh-release@v2
+     └── create_windows_release
+           └── Package zip and publish via softprops/action-gh-release@v2
 ```
 
-### Job Breakdown:
+### Job Breakdown
 
-1. **build_cross_platform**:
-   - **Triggered by**: `pull_request` on `main`
-   - **Runs on**: Ubuntu
-   - **Steps**:
-     - Checks out the code.
-     - Installs basic dependencies (e.g., `build-essential`) to build the project.
+1. **`build_linux`**:
+   - **Runs on**: `ubuntu-latest`
+   - **Steps**: Installs dependencies with `apt-get`, runs `make` and `make asset_editor`, and verifies that `r-type_client`, `r-type_server`, `r-type_asset_editor`, and the 5 shared engine libraries in `lib/` exist.
 
-2. **check_compilation**:
-   - **Triggered by**: Completion of `build_cross_platform`
-   - **Runs on**: Ubuntu
-   - **Steps**:
-     - Checks out the code.
-     - Installs all necessary libraries (`libboost-all-dev`, `libsfml-dev`, `libconfig++-dev`).
-     - Runs `make` to build the project.
-     - Verifies that the required binaries (`r-type_client`, `r-type_server`) are created.
+2. **`lint`** *(non-blocking: `continue-on-error: true`)*:
+   - **Runs on**: `ubuntu-latest`
+   - **Steps**: Installs `clang-format` and runs `make linter`.
 
-3. **release_mode_test_linux**:
-   - **Triggered by**: `pull_request` on `main`
-   - **Runs on**: Ubuntu
-   - **Steps**:
-     - Checks out the code.
-     - Sets up a test environment to simulate the release mode using `expect` to interact with the installer.
-     - Verifies that the binaries in release mode are created (`r-type_client`, `r-type_server`).
+3. **`create_linux_release`**:
+   - **Triggered by**: `push` on `main` (requires `build_linux`).
+   - **Runs on**: `ubuntu-latest`
+   - **Steps**: Packages the source tree with `linux_installer.sh` and `LINUX_INSTALL.md` into `r-type_linux_release.tar.gz`, then publishes/updates the `linux-release` GitHub Release.
 
-4. **release_mode_test_windows** *(currently disabled / commented out in `.github/workflows/main.yml`)*:
-   - **Triggered by**: `pull_request` on `main` (when enabled)
-   - **Runs on**: Windows
-   - **Steps**:
-     - Checks out the code.
-     - Copies installation scripts and sets up the environment.
-     - Runs a PowerShell script (`install.ps1`) to ensure the release mode setup is functional.
-     - Verifies that the setup completes successfully.
-
-5. **create_linux_release**:
-   - **Triggered by**: `push` on `main` after a pull request is merged
-   - **Runs on**: Ubuntu
-   - **Steps**:
-     - Checks out the code.
-     - Deletes any existing tags related to the Linux release.
-     - Creates an archive (`tar.gz`) of the release build in `release_archive`.
-     - Uploads the release assets to GitHub using `upload-release-asset`.
-
-6. **create_windows_release**:
-   - **Triggered by**: `push` on `main` after a pull request is merged
-   - **Runs on**: Ubuntu
-   - **Steps**:
-     - Checks out the code.
-     - Deletes any existing tags related to the Windows release.
-     - Creates a ZIP archive of the release build in `release_archive`.
-     - Uploads the release assets to GitHub using `upload-release-asset`.
-
-7. **push_to_mirror**:
-   - **Triggered by**: Completion of `release_mode_test_linux` (`release_mode_test_windows` is currently commented out)
-   - **Runs on**: Ubuntu
-   - **Steps**:
-     - Checks out the code.
-     - Mirrors the repository to a different target repository using the `pixta-dev/repository-mirroring-action`.
-
-## Conclusion:
-This CI/CD workflow tests and compiles each pull request on the `main` branch for Linux (with the Windows test job currently commented out). Once a pull request is merged, new releases are created and uploaded for both platforms, and the repository is mirrored to an external location.
+4. **`create_windows_release`**:
+   - **Triggered by**: `push` on `main` (requires `build_linux`).
+   - **Runs on**: `ubuntu-latest`
+   - **Steps**: Packages the source tree with `install.ps1` and `WINDOWS_INSTALL.md` into `r-type_windows_release.zip`, then publishes/updates the `windows-release` GitHub Release.

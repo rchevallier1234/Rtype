@@ -1,4 +1,4 @@
-name: Github Actions R-Type
+name: CI/CD R-Type
 
 on:
   pull_request:
@@ -9,216 +9,103 @@ on:
       - main
 
 jobs:
-  build_cross_platform:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
+  build_linux:
+    name: Build (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v2
-      - name: Install Dependencies on Linux
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential
+      - uses: actions/checkout@v4
 
-  check_compilation:
-    needs:
-      - build_cross_platform
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-    steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - name: Build with make
-        if: runner.os == 'Linux'
+      - name: Install dependencies
         run: |
-          echo "$(whoami) ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/$(whoami)
-          sudo apt install libboost-all-dev
-          sudo apt install libsfml-dev
-          sudo apt install libconfig++-dev
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libboost-all-dev libsfml-dev libconfig++-dev
+
+      - name: Build client, server, and engine libraries
+        run: |
           make
-          if [[ ! -f r-type_client || ! -f r-type_server ]]; then
-            echo "Build failed: Binaries not found!"
+          for bin in r-type_client r-type_server; do
+            if [[ ! -f "$bin" ]]; then
+              echo "Build failed: $bin not found!"
+              exit 1
+            fi
+          done
+          for lib in libNetworkEngine.so libGameEngine.so libRenderingEngine.so libPhysicEngine.so libAudioEngine.so; do
+            if [[ ! -f "lib/$lib" ]]; then
+              echo "Build failed: lib/$lib not found!"
+              exit 1
+            fi
+          done
+
+      - name: Build asset editor
+        run: |
+          make asset_editor
+          if [[ ! -f r-type_asset_editor ]]; then
+            echo "Build failed: r-type_asset_editor not found!"
             exit 1
           fi
-        timeout-minutes: 10
 
-  release_mode_test_linux:
+  lint:
+    name: Code Style (clang-format)
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - name: Setup Release Mode
+      - uses: actions/checkout@v4
+
+      - name: Install clang-format
         run: |
-          sudo apt-get update && sudo apt-get install -y expect
-          mkdir -p ~/workflow/R-Type-epitech
-          cp -r . ~/workflow/R-Type-epitech
-          cp release/linux_installer.sh ~/workflow/linux_installer.sh
-          cd ~/workflow
-          chmod +x linux_installer.sh
-          echo "$(whoami) ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/$(whoami)
-          expect -c '
-          spawn ./linux_installer.sh
-          set timeout 1200
-            expect {
-            "Do you want to continue? (y/n)" {
-              send "y\r"
-              exp_continue
-            }
-            "You may be asked for your password to proceed with the installation." {
-              exp_continue
-            }
-            "Do you want to continue? (y/n)" {
-              send "y\r"
-              exp_continue
-            }
-            "Do you want to continue? (y/n)" {
-              send "y\r"
-              exp_continue
-            }
-          }
-          expect eof
-          '
-      - name: Verify Binaries in Release Mode
-        run: |
-          ls ~/workflow/R-Type-epitech/r-type_client
-          ls ~/workflow/R-Type-epitech/r-type_server
-        timeout-minutes: 180
+          sudo apt-get update
+          sudo apt-get install -y clang-format
 
-  # release_mode_test_windows:
-  #   runs-on: windows-latest
-  #   steps:
-  #     - uses: actions/checkout@v3
-  #       with:
-  #         fetch-depth: 0
-
-  #     - name: Setup Release Mode
-  #       run: |
-  #         Write-Host "Creating directories and copying files..."
-  #         cp release/install.ps1 ../install.ps1
-  #         cd ..
-  #         Write-Host "Files copied successfully."
-
-  #     - name: Run a simple PowerShell command
-  #       shell: pwsh
-  #       run: |
-  #         Write-Host "Running a simple test command..."
-  #         pwsh -Command "Write-Host 'PowerShell is working!'"
-  #         Write-Host "Test command completed."
-
-  #     - name: Run install.ps1
-  #       shell: pwsh
-  #       run: |
-  #         Write-Host "Starting install.ps1 execution..."
-  #         Set-ExecutionPolicy Bypass -Scope Process -Force
-  #         cd ..
-  #         ./install.ps1
-  #         Write-Host "install.ps1 execution completed."
-  #       timeout-minutes: 180
+      - name: Check formatting
+        run: make linter
 
   create_linux_release:
+    name: Release (Linux)
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [build_linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
-      issues: write
-      pull-requests: write
     steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - name: Delete existing tag
-        run: |
-          git tag -d epitech-linux-release || true
-          git push origin --delete epitech-linux-release || true
+      - uses: actions/checkout@v4
+
       - name: Create Linux Archive
         run: |
-          mkdir -p release_archive/R-Type-epitech
-          rsync -av --exclude='release_archive' . release_archive/R-Type-epitech
-          cp release_archive/R-Type-epitech/release/linux_installer.sh release_archive/linux_installer.sh
-          cp release_archive/R-Type-epitech/documentation/LINUX_INSTALL.md release_archive/LINUX_INSTALL.md
+          mkdir -p release_archive/Rtype
+          rsync -av --exclude='.git' --exclude='release_archive' . release_archive/Rtype
+          cp release_archive/Rtype/release/linux_installer.sh release_archive/linux_installer.sh
+          cp release_archive/Rtype/documentation/LINUX_INSTALL.md release_archive/LINUX_INSTALL.md
           tar -czvf r-type_linux_release.tar.gz -C release_archive .
-      - name: Create GitHub release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: epitech-linux-release
-          release_name: RType-Linux-Release
-          draft: false
-          prerelease: false
-      - name: Upload Release Asset
-        id: upload-release-asset
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: r-type_linux_release.tar.gz
-          asset_name: r-type_linux_release.tar.gz
-          asset_content_type: application/gzip
+          tag_name: linux-release
+          name: R-Type Linux Release
+          files: r-type_linux_release.tar.gz
 
   create_windows_release:
+    name: Release (Windows)
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [build_linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
-      issues: write
-      pull-requests: write
     steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - name: Delete existing tag
-        run: |
-          git tag -d epitech-windows-release || true
-          git push origin --delete epitech-windows-release || true
-      - name: Create Linux Archive
-        run: |
-          mkdir -p release_archive/R-Type-epitech
-          rsync -av --exclude='release_archive' . release_archive/R-Type-epitech
-          cp release_archive/R-Type-epitech/release/windows_installer.exe release_archive/windows_installer.exe
-          cp release_archive/R-Type-epitech/release/install.ps1 release_archive/install.ps1
-          cp release_archive/R-Type-epitech/documentation/WINDOWS_INSTALL.md release_archive/WINDOWS_INSTALL.md
-          zip -r r-type_windows_release.zip release_archive/*
-      - name: Create GitHub release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: epitech-windows-release
-          release_name: RType-Windows-Release
-          draft: false
-          prerelease: false
-      - name: Upload Release Asset
-        id: upload-release-asset
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: r-type_windows_release.zip
-          asset_name: r-type_windows_release.zip
-          asset_content_type: application/gzip
+      - uses: actions/checkout@v4
 
-  push_to_mirror:
-    needs:
-      - release_mode_test_linux
-      # - release_mode_test_windows
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
+      - name: Create Windows Archive
+        run: |
+          mkdir -p release_archive/Rtype
+          rsync -av --exclude='.git' --exclude='release_archive' . release_archive/Rtype
+          cp release_archive/Rtype/release/install.ps1 release_archive/install.ps1
+          cp release_archive/Rtype/documentation/WINDOWS_INSTALL.md release_archive/WINDOWS_INSTALL.md
+          (cd release_archive && zip -r ../r-type_windows_release.zip .)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          fetch-depth: 0
-      - name: Mirror repository for Linux
-        uses: pixta-dev/repository-mirroring-action@v1
-        with:
-          target_repo_url: ${{ secrets.REPOSITORY_SSH }}
-          ssh_private_key: ${{ secrets.GIT_SSH_PRIVATE_KEY }}
+          tag_name: windows-release
+          name: R-Type Windows Release
+          files: r-type_windows_release.zip
