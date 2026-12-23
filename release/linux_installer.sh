@@ -65,10 +65,10 @@ is_package_installed() {
             dpkg -l | grep -q "$1"  > /dev/null 2>&1
         ;;
         "dnf")
-            dnf list installed "$1" > /dev/null 2>&1
+            rpm -q "$1" > /dev/null 2>&1
         ;;
         "yum")
-            yum list installed "$1" > /dev/null 2>&1
+            rpm -q "$1" > /dev/null 2>&1
         ;;
         "pacman")
             pacman -Qs "$1" > /dev/null 2>&1
@@ -124,87 +124,6 @@ get_linux_distribution() {
             exit 84
         ;;
     esac
-}
-
-install_utils() {
-    message "$INFO" "Checking if required packages (g++, make, git, autoconf, libtool, curl, pkg-config, libx11-dev, libxrandr-dev, libxcursor-dev, libxi-dev, libudev-dev, libgl1-mesa-dev) are installed..."
-
-    if is_package_installed "g++" && is_package_installed "make" && is_package_installed "git" && \
-       is_package_installed "autoconf" && is_package_installed "libtool" && is_package_installed "curl" && \
-       is_package_installed "pkg-config" && is_package_installed "libx11-dev" && is_package_installed "libxrandr-dev" && \
-       is_package_installed "libxcursor-dev" && is_package_installed "libxi-dev" && is_package_installed "libudev-dev" && \
-       is_package_installed "libgl1-mesa-dev"; then
-        message "$SUCCESS" "All required packages (g++, make, git, autoconf, libtool, curl, pkg-config, libx11-dev, libxrandr-dev, libxcursor-dev, libxi-dev, libudev-dev, libgl1-mesa-dev) are already installed."
-        return 0
-    fi
-
-    message "$INFO" "The following packages will be installed: g++, make, git, autoconf, libtool, curl, pkg-config, libx11-dev, libxrandr-dev, libxcursor-dev, libxi-dev, libudev-dev, libgl1-mesa-dev."
-    message "$INFO" "Do you want to continue? (y/n)"
-    read -r answer
-
-    if [ "$answer" != "y" ]; then
-        message "$WARNING" "Installation aborted, exiting..."
-        exit 84
-    fi
-
-    message "$INFO" "You may be asked for your password to proceed with the installation."
-
-    case "$install_package_manager" in
-        "apt")
-            sudo apt update > /dev/null 2>&1
-            if [ $? -ne 0 ]; then
-                message "$ERROR" "Failed to update package lists with apt."
-                exit 84
-            fi
-            sudo apt install -y g++ build-essential git autoconf libtool curl pkg-config \
-                libx11-dev libxrandr-dev libxcursor-dev libxi-dev libudev-dev libgl1-mesa-dev > /dev/null 2>&1
-            if [ $? -ne 0 ]; then
-                message "$ERROR" "Failed to install required packages with apt."
-                exit 84
-            fi
-        ;;
-        "dnf")
-            sudo dnf install -y gcc-c++ make git autoconf libtool curl pkg-config \
-                libX11-devel libXrandr-devel libXcursor-devel libXi-devel libudev-devel mesa-libGL-devel > /dev/null 2>&1
-            if [ $? -ne 0 ]; then
-                message "$ERROR" "Failed to install required packages with dnf."
-                exit 84
-            fi
-        ;;
-        "yum")
-            sudo yum install -y gcc-c++ make git autoconf libtool curl pkg-config \
-                libX11-devel libXrandr-devel libXcursor-devel libXi-devel libudev-devel mesa-libGL-devel > /dev/null 2>&1
-            if [ $? -ne 0 ]; then
-                message "$ERROR" "Failed to install required packages with yum."
-                exit 84
-            fi
-        ;;
-        "pacman")
-            sudo pacman -Syu --noconfirm gcc make git autoconf libtool curl pkg-config \
-                libx11 libxrandr libxcursor libxi libudev mesa > /dev/null 2>&1
-            if [ $? -ne 0 ]; then
-                message "$ERROR" "Failed to install required packages with pacman."
-                exit 84
-            fi
-        ;;
-        "apk")
-            sudo apk add --no-cache g++ make git autoconf libtool curl pkg-config \
-                libx11-dev libxrandr-dev libxcursor-dev libxi-dev libudev-dev mesa-dev > /dev/null 2>&1
-            if [ $? -ne 0 ]; then
-                message "$ERROR" "Failed to install required packages with apk."
-                exit 84
-            fi
-        ;;
-        *)
-            message "$ERROR" "Unsupported package manager: $install_package_manager"
-            exit 84
-        ;;
-    esac
-
-    message "$INFO" "Installation in progress..."
-    progress_bar
-
-    message "$SUCCESS" "All required packages (g++, make, git, autoconf, libtool, curl, pkg-config, libx11-dev, libxrandr-dev, libxcursor-dev, libxi-dev, libudev-dev, libgl1-mesa-dev) installed successfully."
 }
 
 install_make_cmake() {
@@ -275,105 +194,41 @@ install_make_cmake() {
     message "$SUCCESS" "Make and CMake installed successfully."
 }
 
-install_package_manager() {
-    VCPKG_ROOT="${VCPKG_ROOT:-$HOME/vcpkg}"
-    export VCPKG_ROOT
-    export PATH="$VCPKG_ROOT:$PATH"
-
-    if [ -d "$VCPKG_ROOT" ]; then
-        message "$SUCCESS" "vcpkg is already installed in $VCPKG_ROOT."
-        return 0
-    fi
-
-    message "$INFO" "Downloading vcpkg via git clone..."
-    mkdir -p "$VCPKG_ROOT"
-
-    git clone https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"  > /dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        message "$ERROR" "Failed to clone vcpkg repository."
-        exit 84
-    fi
-
-    message "$INFO" "Building vcpkg..."
-    "$VCPKG_ROOT/bootstrap-vcpkg.sh" > /dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        message "$ERROR" "Failed to build vcpkg."
-        exit 84
-    fi
-
-    message "$INFO" "Configuring environment variable VCPKG_ROOT..."
-    export VCPKG_ROOT="$VCPKG_ROOT"
-
-    if ! grep -q "VCPKG_ROOT" "$HOME/.bashrc"; then
-        echo "export VCPKG_ROOT=$VCPKG_ROOT" >> "$HOME/.bashrc"
-        echo "export PATH=\$VCPKG_ROOT:\$PATH" >> "$HOME/.bashrc"
-        message "$SUCCESS" "VCPKG_ROOT configured and added to .bashrc."
-    fi
-
-    message "$SUCCESS" "vcpkg installed successfully at $VCPKG_ROOT."
-}
-
 install_dependencies() {
-    if [ -z "$VCPKG_ROOT" ] || [ ! -d "$VCPKG_ROOT" ]; then
-        message "$ERROR" "vcpkg is not installed or VCPKG_ROOT is not set."
-        return 84
-    fi
-
-    message "$INFO" "Installing system dependencies for SFML..."
+    message "$INFO" "Installing system dependencies (SFML 2.x, Boost, libconfig++)..."
 
     case "$install_package_manager" in
         "apt")
-            sudo apt update > /dev/null 2>&1
-            sudo apt install -y build-essential libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev > /dev/null 2>&1
+            sudo apt-get update && \
+            sudo apt-get install -y build-essential cmake pkg-config libboost-all-dev libsfml-dev libconfig++-dev || return 84
         ;;
         "dnf")
-            sudo dnf groupinstall "Development Tools" "Development Libraries" > /dev/null 2>&1
-            sudo dnf install -y alsa-lib-devel libX11-devel libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel > /dev/null 2>&1
+            sudo dnf install -y gcc-c++ cmake make pkg-config boost-devel SFML-devel libconfig-devel || return 84
+        ;;
+        "yum")
+            sudo yum install -y gcc-c++ cmake make pkg-config boost-devel SFML-devel libconfig-devel || return 84
         ;;
         "pacman")
-            sudo pacman -Syu --needed base-devel alsa-lib libx11 libxrandr libxinerama libxcursor libxi > /dev/null 2>&1
+            sudo pacman -S --needed --noconfirm base-devel cmake pkgconf boost sfml libconfig || return 84
+        ;;
+        "apk")
+            sudo apk add --no-cache g++ cmake make pkgconf boost-dev sfml-dev libconfig-dev || return 84
+        ;;
+        *)
+            message "$ERROR" "Unsupported package manager: $install_package_manager"
+            return 84
         ;;
     esac
 
-    message "$INFO" "Installing dependencies (SFML, Boost, libconfig) with vcpkg..."
-
-    "$VCPKG_ROOT/vcpkg" install alsa > /dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        message "$ERROR" "Failed to install ALSA."
-        return 84
-    fi
-
-    "$VCPKG_ROOT/vcpkg" install sfml > /dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        message "$ERROR" "Failed to install SFML."
-        return 84
-    fi
-
-    message "$INFO" "Installing Boost..."
-    "$VCPKG_ROOT/vcpkg" install boost-asio > /dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        message "$ERROR" "Failed to install Boost."
-        return 84
-    fi
-
-    message "$INFO" "Installing libconfig..."
-    "$VCPKG_ROOT/vcpkg" install libconfig > /dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        message "$ERROR" "Failed to install libconfig."
-        return 84
-    fi
-
-    message "$SUCCESS" "Dependencies (SFML, Boost, libconfig) installed successfully."
+    message "$SUCCESS" "Dependencies (SFML, Boost, libconfig++) installed successfully."
 }
 
 main () {
     launch_message
     message "$INFO" "Starting installation..."
     get_linux_distribution
-    install_utils
     install_make_cmake
-    install_package_manager
-    install_dependencies
+    install_dependencies || { message "$ERROR" "Dependency installation failed."; exit 84; }
     message "$INFO" "Building R-Type project..."
     REPO_DIR="${1:-}"
     if [ -z "$REPO_DIR" ]; then
@@ -389,13 +244,13 @@ main () {
         fi
     fi
     cd "$REPO_DIR" || exit 84
-    make release
+    make release || { message "$ERROR" "Project build failed."; exit 84; }
     if [ "$REPO_DIR" != "." ]; then
-        sudo ln "$(pwd)/r-type_client" ../r-type_client
-        sudo ln "$(pwd)/r-type_server" ../r-type_server
-        cp -r assets ../
-        cp -r lib ../
-        cp -r config ../
+        ln -sf "$(pwd)/r-type_client" ../r-type_client || exit 84
+        ln -sf "$(pwd)/r-type_server" ../r-type_server || exit 84
+        cp -r assets ../ || exit 84
+        cp -r lib ../ || exit 84
+        cp -r config ../ || exit 84
         cd ..
     fi
     message "$SUCCESS" "Installation completed successfully."

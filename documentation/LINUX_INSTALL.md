@@ -1,93 +1,55 @@
-
 # R-Type Project Linux Installation Guide
 
-This guide explains how to install and set up the R-Type project on a Linux system, focusing on the `make release` process.
+This guide explains how to install and build **R-Type** on a Linux system using `release/linux_installer.sh` and `make release`.
 
 ## Project Structure
-```
-R-Type-epitech/
-│
+
+```text
+Rtype/
+├── assets/          # Game assets (sprites, audio, fonts, shaders)
+├── config/          # libconfig configuration files
+├── lib/             # Shared engine libraries (.so)
+├── release/         # Release CMake configuration and installer scripts
 ├── src/
-│   ├── client/           # Source files for the client
-│   ├── server/           # Source files for the server
-│   └── shared/           # Shared source files between client and server
-│
-├── build/                # Directory generated for compilation
-├── lib/                  # Directory containing shared libraries
-├── release/              # Directory for the release build
-└── Makefile              # Build automation script
+│   ├── client/      # Client source files
+│   ├── server/      # Server source files
+│   └── shared/      # Shared ECS and networking code
+└── Makefile         # Build automation script
 ```
 
-## Script Overview
+## Automated Installation (`linux_installer.sh`)
 
-The project is compiled using `make` with CMake. The release process builds both the client and server executables, and shared libraries for various components (Network, Game, Physics, Rendering, and Audio engines).
+Download the Linux release archive (`r-type_linux_release.tar.gz`) from GitHub Releases, extract it, and run:
 
-### Bash Script (Installation Process)
-- **Step 1:** Detect the Linux distribution and package manager.
-- **Step 2:** Install necessary dependencies (g++, make, git, autoconf, libtool, curl, pkg-config, and SFML).
-- **Step 3:** Install CMake and vcpkg (if not already installed).
-- **Step 4:** Download and build vcpkg for dependency management.
-- **Step 5:** Install dependencies like Boost, SFML, and libconfig using vcpkg.
-- **Step 6:** Build the project in `release` mode using CMake and Make.
-
-### CMakeLists Configuration
-- **Compiler Configuration:** Set C++17 standard and enable warnings.
-- **Dependency Management:** Use vcpkg to manage external libraries like Boost and SFML.
-- **Shared Libraries:** Build shared libraries for each engine (Network, Game, Physics, Rendering, and Audio).
-- **Executables:** Build `r-type_client` and `r-type_server`.
-
-### Makefile Summary
-
-```Makefile
-.PHONY: all clean fclean re release
-
-release:
-	@mkdir -p release/build
-	@cd release/build && cmake -DCMAKE_TOOLCHAIN_FILE=$(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake .. && make
-	@cp release/build/r-type_server release/build/r-type_client ./
-	@cp release/build/*.so lib/
-	@echo "Project compiled successfully (release mode)"
+```shell
+chmod +x linux_installer.sh
+./linux_installer.sh
 ```
 
-- **`make release`**: Creates a `release/build` directory, runs CMake with the vcpkg toolchain, compiles the project, and copies the binaries and shared libraries.
+### What the Script Does
 
-## Documentation Links:
-- [CMake Documentation](https://cmake.org/documentation/)
-- [Make Documentation](https://www.gnu.org/software/make/manual/make.html)
-- [vcpkg Documentation](https://vcpkg.io/en/index.html)
+1. **Detects your Linux distribution** (`debian`/`ubuntu`/`devuan`, `fedora`, `centos`/`rhel`, `arch`, `alpine`).
+2. **Checks for `make` and `cmake`** and offers to install them if missing.
+3. **Installs system dependencies** directly via your distribution's package manager (`apt`, `dnf`, `yum`, `pacman`, or `apk`):
+   - C++ compiler & build tools (`build-essential` / `gcc-c++`, `cmake`, `make`, `pkg-config`)
+   - **SFML 2.x** (2.5 / 2.6 — not compatible with SFML 3.x)
+   - **Boost** (>= 1.70, including `Boost.Asio`)
+   - **libconfig++**
+4. **Builds the project** with `make release` (stops immediately on error).
+5. **Links and copies runtime files** (`r-type_client`, `r-type_server`, `assets/`, `lib/`, `config/`) into the archive directory.
 
-## ASCII Diagram
+> You can optionally pass the repository directory as an argument: `./linux_installer.sh <repo_dir>`.
 
-```
-                            +-----------------------+
-                            |       User Input      |
-                            +-----------------------+
-                                        |
-                                        v
-                            +-----------------------+
-                            |   Bash Install Script |
-                            +-----------------------+
-                                        |
-                                        v
-                          +----------------------------+
-                          |     Dependency Manager     |
-                          +----------------------------+
-                                        |
-                                        v
-                      +------------------------------------+
-                      | CMake + Make (Release Compilation) |
-                      +------------------------------------+
-                                        |
-                                        v
-             +-----------------------+     +-----------------------+
-             |   Client Executable   | <-> |   Server Executable   |
-             +-----------------------+     +-----------------------+
-                                        |
-                                        v
-                  +--------------------------------------------+
-                  |      Shared Libraries (Network, Game, etc) |
-                  +--------------------------------------------+
+## Manual Release Build
+
+If you already have the dependencies installed, run from the repository root:
+
+```shell
+make release
 ```
 
-Follow this guide to set up your project quickly and efficiently!
+- Uses `release/CMakeLists.txt` to compile `r-type_client`, `r-type_server`, and the 5 shared engine libraries in `lib/`.
+- Automatically detects `libconfig++` via CMake config (`libconfig::config++` / `libconfig::libconfig++`) or `pkg-config`.
+- Uses `VCPKG_ROOT` automatically if it is set and points to a valid `vcpkg.cmake` toolchain file; otherwise builds against system libraries.
 
+> **Note (Ubuntu 26.04+):** Newer distributions may ship **SFML 3.x**, which is incompatible with the SFML 2.x API used by this project. On Linux, build on a distribution providing SFML 2.5/2.6 (such as Ubuntu 24.04 or Fedora 45).

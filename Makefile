@@ -31,7 +31,11 @@ re: fclean all
 release:
 	@echo "$(RUNNING) Starting project build (release mode)"
 	@mkdir -p release/build
-	@cd release/build && cmake -DCMAKE_TOOLCHAIN_FILE=$(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake .. && $(MAKE) -j$$(nproc 2>/dev/null || echo 1)
+	@if [ -n "$(VCPKG_ROOT)" ] && [ -f "$(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake" ]; then \
+		cd release/build && cmake -DCMAKE_TOOLCHAIN_FILE="$(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake" .. && $(MAKE) -j$$(nproc 2>/dev/null || echo 1); \
+	else \
+		cd release/build && cmake .. && $(MAKE) -j$$(nproc 2>/dev/null || echo 1); \
+	fi
 	@cp release/build/r-type_server release/build/r-type_client ./
 	@cp release/build/libNetworkEngine.so release/build/libGameEngine.so release/build/libRenderingEngine.so release/build/libPhysicEngine.so release/build/libAudioEngine.so lib/
 	@echo "$(SUCCESS) Project compiled successfully (release mode)"
