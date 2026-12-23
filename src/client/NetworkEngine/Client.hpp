@@ -46,7 +46,7 @@ namespace NetworkLib {
 
         private:
             // Network send/receive stuff
-            boost::asio::io_service io_service;
+            boost::asio::io_context io_context;
             boost::asio::ip::udp::socket socket;
             boost::asio::ip::udp::endpoint server_endpoint;
             boost::asio::ip::udp::endpoint remote_endpoint;

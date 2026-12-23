@@ -79,7 +79,7 @@ namespace NetworkLib {
             std::vector<std::function<void(uint32_t)>> clientDisconnectedHandlers;
 
         private:
-            boost::asio::io_service io_service;
+            boost::asio::io_context io_context;
             boost::asio::ip::udp::socket socket;
             boost::asio::ip::udp::endpoint server_endpoint;
             boost::asio::ip::udp::endpoint _remote_endpoint;

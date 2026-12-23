@@ -9,19 +9,17 @@
 
 namespace NetworkLib {
     Client::Client(std::string host, unsigned short server_port, unsigned short local_port)
-        : socket(io_service, boost::asio::ip::udp::endpoint(boost::asio::ip::udp::v4(), local_port)),
+        : socket(io_context, boost::asio::ip::udp::endpoint(boost::asio::ip::udp::v4(), local_port)),
           service_thread(&Client::run_service, this) {
         try {
-            boost::asio::ip::udp::resolver resolver(io_service);
-            boost::asio::ip::udp::resolver::query query(boost::asio::ip::udp::v4(), host,
-                                                        std::to_string(server_port));
-            boost::asio::ip::udp::resolver::iterator it = resolver.resolve(query);
+            boost::asio::ip::udp::resolver resolver(io_context);
+            auto results = resolver.resolve(boost::asio::ip::udp::v4(), host, std::to_string(server_port));
 
-            if (it == boost::asio::ip::udp::resolver::iterator()) {
+            if (results.empty()) {
                 throw std::runtime_error("Unable to resolve the server address.");
             }
 
-            server_endpoint = *it;
+            server_endpoint = *results.begin();
 
             // Sending an empty message to test the connection
             Client::send("");
@@ -33,7 +31,7 @@ namespace NetworkLib {
     }
 
     Client::~Client() {
-        io_service.stop();
+        io_context.stop();
         service_thread.join();
     }
 
@@ -69,9 +67,9 @@ namespace NetworkLib {
 
     void Client::run_service() {
         start_receive();
-        while (!io_service.stopped()) {
+        while (!io_context.stopped()) {
             try {
-                io_service.run();
+                io_context.run();
             } catch (const std::exception& e) {
                 std::cout << ("Client: network exception: " + std::string(e.what())) << std::endl;
             } catch (...) {
