@@ -11,12 +11,11 @@
 #include <iomanip>
 
 #ifdef _WIN32
-    PDH_HQUERY cpuQuery;
-    PDH_HCOUNTER cpuTotal;
+PDH_HQUERY cpuQuery;
+PDH_HCOUNTER cpuTotal;
 #endif
 
-GameMetrics::GameMetrics()
-{
+GameMetrics::GameMetrics() {
 #ifdef _WIN32
     if (PdhOpenQuery(NULL, NULL, &cpuQuery) != ERROR_SUCCESS) {
         std::cerr << "Failed to open PDH query." << std::endl;
@@ -31,28 +30,26 @@ GameMetrics::GameMetrics()
     }
 #endif
     std::string fontPath = std::string("assets") + PATH_SEPARATOR + "r-type.ttf";
-     if (!font.loadFromFile(fontPath)) {
+    if (!font.loadFromFile(fontPath)) {
         std::cerr << "Failed to load font" << std::endl;
     }
 }
 
-GameMetrics::~GameMetrics()
-{
+GameMetrics::~GameMetrics() {
 #ifdef _WIN32
     PdhCloseQuery(cpuQuery);
 #endif
 }
 
-void GameMetrics::displayFPS(std::shared_ptr<sf::RenderTexture> renderTexture)
-{
+void GameMetrics::displayFPS(std::shared_ptr<sf::RenderTexture> renderTexture) {
     static sf::Clock clock;
     static int frameCnt = 0;
-    static int fps = 0;
+    static int fps      = 0;
     sf::Text text;
 
     frameCnt += 1;
     if (clock.getElapsedTime().asSeconds() >= 1.0f) {
-        fps = frameCnt / clock.getElapsedTime().asSeconds();
+        fps      = frameCnt / clock.getElapsedTime().asSeconds();
         frameCnt = 0;
         clock.restart();
     }
@@ -63,8 +60,7 @@ void GameMetrics::displayFPS(std::shared_ptr<sf::RenderTexture> renderTexture)
     renderTexture->draw(text);
 }
 
-void GameMetrics::displayMemory(std::shared_ptr<sf::RenderTexture> renderTexture)
-{
+void GameMetrics::displayMemory(std::shared_ptr<sf::RenderTexture> renderTexture) {
     sf::Text text;
 
     text.setFont(font);
@@ -98,11 +94,14 @@ GameMetrics::GpuInfo getGpuInfo() {
 #ifdef _WIN32
     // Under Windows, NVIDIA API is not available on chocolatey
 #elif __linux__
-    FILE* fp = popen("nvidia-smi --query-gpu=temperature.gpu,memory.used,memory.total,name --format=csv,noheader,nounits", "r");
+    FILE* fp = popen(
+        "nvidia-smi --query-gpu=temperature.gpu,memory.used,memory.total,name --format=csv,noheader,nounits",
+        "r");
     if (fp) {
         char buffer[128];
         if (fgets(buffer, sizeof(buffer), fp)) {
-            std::sscanf(buffer, "%f,%zu,%zu,%127[^\n]", &gpuInfo.temperature, &gpuInfo.vramUsed, &gpuInfo.vramTotal, buffer);
+            std::sscanf(buffer, "%f,%zu,%zu,%127[^\n]", &gpuInfo.temperature, &gpuInfo.vramUsed,
+                        &gpuInfo.vramTotal, buffer);
             gpuInfo.model = std::string(buffer);
         }
         pclose(fp);
@@ -128,8 +127,8 @@ void GameMetrics::displayGpuUsage(std::shared_ptr<sf::RenderTexture> renderTextu
     GpuInfo gpuInfo = getGpuInfo();
 
     std::string gpuText = "GPU Model: " + gpuInfo.model + "\n"
-                        + "VRAM Used: " + std::to_string(gpuInfo.vramUsed) + " MB\n"
-                        + "GPU Temp: " + std::to_string(gpuInfo.temperature) + " C";
+                          + "VRAM Used: " + std::to_string(gpuInfo.vramUsed) + " MB\n"
+                          + "GPU Temp: " + std::to_string(gpuInfo.temperature) + " C";
 
     text.setString(gpuText);
     text.setFillColor(sf::Color::White);
@@ -138,8 +137,7 @@ void GameMetrics::displayGpuUsage(std::shared_ptr<sf::RenderTexture> renderTextu
 #endif
 }
 
-void GameMetrics::displayCPU(std::shared_ptr<sf::RenderTexture> renderTexture)
-{
+void GameMetrics::displayCPU(std::shared_ptr<sf::RenderTexture> renderTexture) {
     sf::Text text;
 
     text.setFont(font);
@@ -149,7 +147,7 @@ void GameMetrics::displayCPU(std::shared_ptr<sf::RenderTexture> renderTexture)
 
     if (PdhCollectQueryData(cpuQuery) == ERROR_SUCCESS) {
         if (PdhGetFormattedCounterValue(cpuTotal, PDH_FMT_DOUBLE, NULL, &counterVal) == ERROR_SUCCESS) {
-             std::stringstream ss;
+            std::stringstream ss;
             ss << std::fixed << std::setprecision(2) << counterVal.doubleValue;
             std::string cpuUsage = "CPU Usage: " + ss.str() + " %";
             text.setString(cpuUsage);
@@ -166,16 +164,16 @@ void GameMetrics::displayCPU(std::shared_ptr<sf::RenderTexture> renderTexture)
         fclose(fp);
 
         static long prevUser = 0, prevNice = 0, prevSystem = 0, prevIdle = 0;
-        long deltaUser = user - prevUser;
-        long deltaNice = nice - prevNice;
+        long deltaUser   = user - prevUser;
+        long deltaNice   = nice - prevNice;
         long deltaSystem = system - prevSystem;
-        long deltaIdle = idle - prevIdle;
-        long total = deltaUser + deltaNice + deltaSystem + deltaIdle;
-        float cpuUsage = 100.0f * (deltaUser + deltaNice + deltaSystem) / total;
-        prevUser = user;
-        prevNice = nice;
-        prevSystem = system;
-        prevIdle = idle;
+        long deltaIdle   = idle - prevIdle;
+        long total       = deltaUser + deltaNice + deltaSystem + deltaIdle;
+        float cpuUsage   = 100.0f * (deltaUser + deltaNice + deltaSystem) / total;
+        prevUser         = user;
+        prevNice         = nice;
+        prevSystem       = system;
+        prevIdle         = idle;
         std::stringstream ss;
         ss << std::fixed << std::setprecision(2) << cpuUsage;
         std::string cpuText = "CPU Usage: " + ss.str() + " %";
@@ -190,8 +188,7 @@ void GameMetrics::displayCPU(std::shared_ptr<sf::RenderTexture> renderTexture)
     renderTexture->draw(text);
 }
 
-void GameMetrics::displayLatency(std::shared_ptr<sf::RenderTexture> renderTexture, float& latency)
-{
+void GameMetrics::displayLatency(std::shared_ptr<sf::RenderTexture> renderTexture, float& latency) {
     sf::Text text;
 
     text.setFont(font);
@@ -202,14 +199,12 @@ void GameMetrics::displayLatency(std::shared_ptr<sf::RenderTexture> renderTextur
     renderTexture->draw(text);
 }
 
-void GameMetrics::displayPlayerPosition(std::shared_ptr<sf::RenderTexture> renderTexture, sf::Vector2f pos)
-{
+void GameMetrics::displayPlayerPosition(std::shared_ptr<sf::RenderTexture> renderTexture, sf::Vector2f pos) {
     sf::Text text;
 
     text.setFont(font);
-    text.setString("Player Position: (" +
-        std::to_string(static_cast<int>(pos.x)) + ", " +
-        std::to_string(static_cast<int>(pos.y)) + ")");
+    text.setString("Player Position: (" + std::to_string(static_cast<int>(pos.x)) + ", "
+                   + std::to_string(static_cast<int>(pos.y)) + ")");
     text.setFillColor(sf::Color::White);
     text.setPosition(0, 150);
     renderTexture->draw(text);

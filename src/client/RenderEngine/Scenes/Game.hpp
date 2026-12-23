@@ -185,7 +185,6 @@ namespace RType {
             bool animationComplete;
             std::string _gameSelected;
 
-
             sf::RectangleShape rectangleshape;
             sf::Texture texture;
             /**

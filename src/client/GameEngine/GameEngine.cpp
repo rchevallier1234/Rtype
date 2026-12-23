@@ -34,11 +34,10 @@ RType::GameEngine::GameEngine() {
     _registry.register_component<Id>();
     std::string protocolPath = std::string("config") + PATH_SEPARATOR + std::string("protocol_config.cfg");
 
-    this->_camera  = std::make_shared<Camera>();
-    this->_mutex   = std::make_shared<std::mutex>();
-    this->_systems = Systems();
-    _protocolParsing =
-        std::make_unique<RType::ProtocolParsing>(protocolPath, _registry, _mutex);
+    this->_camera    = std::make_shared<Camera>();
+    this->_mutex     = std::make_shared<std::mutex>();
+    this->_systems   = Systems();
+    _protocolParsing = std::make_unique<RType::ProtocolParsing>(protocolPath, _registry, _mutex);
     try {
         std::string playerConfigPath = std::string("config") + PATH_SEPARATOR + std::string("player.cfg");
         _playerConfig.readFile(playerConfigPath.c_str());
@@ -151,10 +150,10 @@ void RType::GameEngine::updateCamera() {
     {
         std::lock_guard<std::mutex> lock(*this->_mutex.get());
         entityRender.reserve(
-        std::min({positions.size(), sizes.size(), rotations.size(), sprites.size(), healths.size()}));
+            std::min({positions.size(), sizes.size(), rotations.size(), sprites.size(), healths.size()}));
         for (size_t i = 0; i < positions.size() && i < sizes.size() && i < directions.size()
-                        && i < rotations.size() && i < sprites.size() && i < healths.size();
-            ++i) {
+                           && i < rotations.size() && i < sprites.size() && i < healths.size();
+             ++i) {
             auto& position  = positions[i];
             auto& size      = sizes[i];
             auto& rotation  = rotations[i];
@@ -164,8 +163,8 @@ void RType::GameEngine::updateCamera() {
 
             try {
                 if (position && size && rotation && sprite && direction && health) {
-                    entityRender.push_back({size.value(), position.value(), rotation.value(), direction.value(),
-                                            sprite.value(), health.value()});
+                    entityRender.push_back({size.value(), position.value(), rotation.value(),
+                                            direction.value(), sprite.value(), health.value()});
                 }
             } catch (const std::exception& e) {
                 std::cerr << e.what() << '\n';

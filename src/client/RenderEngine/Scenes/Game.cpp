@@ -59,7 +59,7 @@ RType::Game::Game(std::shared_ptr<sf::RenderWindow> _window, std::string scenePa
     settings      = std::make_shared<Settings>(window);
     RenderTexture = std::make_shared<sf::RenderTexture>();
     RenderTexture->create(1920, 1080);
-    console       = std::make_shared<Console>(window, RenderTexture);
+    console = std::make_shared<Console>(window, RenderTexture);
     BackgroundClock.restart();
     _camera        = std::make_shared<Camera>();
     _isGameOffline = false;
@@ -161,7 +161,6 @@ void RType::Game::play(float& latency) {
 
     _systems.control_system(_registry, *window.get(), _mediator, std::bind(&RType::Game::ShootSound, this));
 
-
     if (this->isGameOffline()) {
         _currentGame->setMediator(_mediator);
         _currentGame->handleOfflineGame();
@@ -171,11 +170,11 @@ void RType::Game::play(float& latency) {
     try {
         libconfig::Setting& levelSetting       = _cfg.lookup("Menu.Game.level")[_level];
         libconfig::Setting& backgroundSettings = levelSetting.lookup("backgrounds");
-        
+
         for (size_t i = 0; i < (size_t)backgroundSettings.getLength() && backgrounds.size() != i; ++i) {
             int speedX = backgroundSettings[i]["movingSpeedX"];
             int speedY = backgroundSettings[i]["movingSpeedY"];
-            
+
             backgrounds[i].move(speedX, speedY);
             if (backgrounds[i].getPosition().x < -1920) backgrounds[i].setPosition(1920, 0);
             if (backgrounds[i].getPosition().x > 1920) backgrounds[i].setPosition(-1920, 0);
@@ -205,7 +204,7 @@ void RType::Game::play(float& latency) {
 
         if (toolbar.showFps) {
             metrics.displayFPS(RenderTexture);
-        }   
+        }
         if (toolbar.showCpu) {
             metrics.displayCPU(RenderTexture);
         }
@@ -216,7 +215,7 @@ void RType::Game::play(float& latency) {
             metrics.displayGpuUsage(RenderTexture);
         }
         if (toolbar.showNetwork) {
-        metrics.displayLatency(RenderTexture, latency);
+            metrics.displayLatency(RenderTexture, latency);
         }
         if (toolbar.showPlayerPos) {
             sf::Vector2f pos = convertToVector2fb(_camera->listEntityToDisplay[0].position);
@@ -289,21 +288,22 @@ void RType::Game::set_texture() {
         } else { // If texture not loaded
             sf::Texture* _texture = new sf::Texture();
             if (!_texture->loadFromFile(_camera->listEntityToDisplay[i].sprite.spritePath)) {
-                std::cerr << "Failed to load texture: " << _camera->listEntityToDisplay[i].sprite.spritePath << std::endl;
+                std::cerr << "Failed to load texture: " << _camera->listEntityToDisplay[i].sprite.spritePath
+                          << std::endl;
             } else {
                 Textures.insert(std::make_pair(_camera->listEntityToDisplay[i].sprite.spritePath, _texture));
                 entity[i].setTexture(_texture);
                 entity[i].setTextureRect(sf::IntRect(_camera->listEntityToDisplay[i].sprite.rectPos[0],
-                                                    _camera->listEntityToDisplay[i].sprite.rectPos[1],
-                                                    _camera->listEntityToDisplay[i].sprite.rectSize[0],
-                                                    _camera->listEntityToDisplay[i].sprite.rectSize[1]));
+                                                     _camera->listEntityToDisplay[i].sprite.rectPos[1],
+                                                     _camera->listEntityToDisplay[i].sprite.rectSize[0],
+                                                     _camera->listEntityToDisplay[i].sprite.rectSize[1]));
             }
             entity[i].setPosition(convertToVector2fb(_camera->listEntityToDisplay[i].position));
         }
     }
 }
 
-void RType::Game::runScene(float &latency) {
+void RType::Game::runScene(float& latency) {
     if (this->cinematicsClock == nullptr) {
         cinematicsClock = std::make_unique<sf::Clock>();
         console->setMediator(std::shared_ptr<IMediator>(this->_mediator));
@@ -435,7 +435,8 @@ void RType::Game::displayEntitiesHealth(std::shared_ptr<sf::RenderTexture> rende
         if (entityInfo.health.health > 0) {
             sf::Text hpText;
             hpText.setFont(hpFont);
-            hpText.setString(std::to_string(entityInfo.health.health) + "/" + std::to_string(entityInfo.health.maxHealth));
+            hpText.setString(std::to_string(entityInfo.health.health) + "/"
+                             + std::to_string(entityInfo.health.maxHealth));
             hpText.setCharacterSize(18);
             hpText.setFillColor(sf::Color::White);
 
@@ -444,4 +445,3 @@ void RType::Game::displayEntitiesHealth(std::shared_ptr<sf::RenderTexture> rende
         }
     }
 }
-

@@ -34,7 +34,7 @@ RType::Menu::Menu(std::shared_ptr<sf::RenderWindow> wndw) {
         menuOptions[i].setString(optionsText[i]);
         menuOptions[i].setPosition(sf::Vector2f(200, 300 + i * 100));
     }
-    selectedOption = 0;
+    selectedOption         = 0;
     std::string shaderPath = std::string("assets") + PATH_SEPARATOR + "shaders" + PATH_SEPARATOR;
     if (!colorblindShader[0].loadFromFile(shaderPath + "Deuteranopia_shader.frag", sf::Shader::Fragment)) {
         std::cerr << "Error loading deuteranopia shader" << std::endl;
@@ -58,7 +58,7 @@ RType::Menu::Menu(std::shared_ptr<sf::RenderWindow> wndw) {
     }
     RenderTexture.create(1920, 1080);
     backgroundMusicVolume = 100.0f;
-    this->settings = std::make_shared<Settings>(window);
+    this->settings        = std::make_shared<Settings>(window);
 }
 
 void RType::Menu::draw() {
@@ -93,10 +93,8 @@ int RType::Menu::getSelectedOption() const {
 }
 
 void RType::Menu::adjustVolume(bool increase) {
-    if (increase)
-        _mediator->notify("RenderingEngine", "adjustVolume True");
-    if (!increase)
-        _mediator->notify("RenderingEngine", "adjustVolume False");
+    if (increase) _mediator->notify("RenderingEngine", "adjustVolume True");
+    if (!increase) _mediator->notify("RenderingEngine", "adjustVolume False");
 }
 
 void RType::Menu::handleKeyPress(const sf::Event& event) {
@@ -175,7 +173,7 @@ void RType::Menu::displaySubtitles() {
     RenderTexture.draw(subtitle);
 }
 
-void RType::Menu::runScene(float &latency) {
+void RType::Menu::runScene(float& latency) {
     (void)latency;
     sf::Event event;
     while (window->pollEvent(event)) {
@@ -230,7 +228,7 @@ void RType::Menu::runScene(float &latency) {
     }
     RenderTexture.display();
     sf::Sprite sprite(RenderTexture.getTexture());
-        std::string colorblind = settings->get_key_value(cfg, "Keys8");
+    std::string colorblind = settings->get_key_value(cfg, "Keys8");
     if (colorblind.find("Deuteranopia") != std::string::npos) {
         window->draw(sprite, &colorblindShader[0]);
     } else if (colorblind.find("Protanopia") != std::string::npos) {

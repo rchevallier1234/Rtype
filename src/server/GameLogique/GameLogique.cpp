@@ -8,10 +8,10 @@
 #include "GameLogique.hpp"
 
 GameLogique::GameLogique(size_t port, int _frequency) {
-    this->network                   = std::make_shared<NetworkLib::Server>(port);
-    this->_networkSender            = std::make_unique<NetworkSender>(this->network);
-    this->running                   = false;
-    this->frequency                 = _frequency;
+    this->network        = std::make_shared<NetworkLib::Server>(port);
+    this->_networkSender = std::make_unique<NetworkSender>(this->network);
+    this->running        = false;
+    this->frequency      = _frequency;
     this->reg.register_component<Position>();
     this->reg.register_component<Velocity>();
     this->reg.register_component<Tag>();
@@ -39,7 +39,7 @@ GameLogique::GameLogique(size_t port, int _frequency) {
                                      + PATH_SEPARATOR + std::string("game_config.cfg");
         _gameConfig.readFile(gameConfigPath.c_str());
     } catch (const libconfig::FileIOException& fioex) {
-                std::cerr << "I/O error while reading file." << std::endl;
+        std::cerr << "I/O error while reading file." << std::endl;
         throw std::runtime_error("I/O error while reading Game config file.");
     } catch (const libconfig::ParseException& pex) {
         std::cerr << "Parse error at " << pex.getFile() << ":" << pex.getLine() << " - " << pex.getError()
@@ -79,19 +79,19 @@ void GameLogique::updateLevelConfig() {
 
 void GameLogique::startGame(int idEntity) {
     if (running == false) {
-        #ifdef _WIN32
-            Sleep(1);
-        #else
-            usleep(1000);
-        #endif
+#ifdef _WIN32
+        Sleep(1);
+#else
+        usleep(1000);
+#endif
         this->_networkSender->sendStateChange(idEntity, 0x03);
         clearGame();
         clearGame();
-        #ifdef _WIN32
-            Sleep(3000);
-        #else
-            sleep(3);
-        #endif
+#ifdef _WIN32
+        Sleep(3000);
+#else
+        sleep(3);
+#endif
         this->running = true;
     }
 }
@@ -198,12 +198,14 @@ void GameLogique::spawnEnnemy(char type, float position_x, float position_y) {
         case 0x10:
             reg.add_component<Position>(entity, Position{position_x, position_y});
             reg.add_component<Tag>(entity, Tag{"boss"});
-            reg.add_component<Health>(entity, Health{1000, 100, false, false}); // We can destroy the boss with a projectile
+            reg.add_component<Health>(
+                entity, Health{1000, 100, false, false}); // We can destroy the boss with a projectile
             reg.add_component<Damage>(entity, Damage{10});
             reg.add_component<Velocity>(entity, Velocity{0, 0});
             reg.add_component<Size>(entity, Size{325, 125});
             reg.add_component<Type>(entity, Type{EntityType::BOSS});
-            reg.add_component<BossPatern>(entity, BossPatern{-1, true, false, 10.0, std::chrono::steady_clock::now()});
+            reg.add_component<BossPatern>(
+                entity, BossPatern{-1, true, false, 10.0, std::chrono::steady_clock::now()});
             break;
         default:
             std::map<uint8_t, std::shared_ptr<EntityData>>& entities =
@@ -226,7 +228,7 @@ void GameLogique::spawnEnnemy(char type, float position_x, float position_y) {
                 this->spawnCustomEntity(selectedIt->first, position_x, position_y, entity);
                 selectedIt->second->number -= 1;
             } else {
-                bool enemyExists = false; // check if there is still an enemy 
+                bool enemyExists = false; // check if there is still an enemy
                 for (auto& types : reg.get_components<Type>()) {
                     if (types && (types->type == EntityType::ENEMY || types->type == EntityType::BOSS)) {
                         enemyExists = true;
@@ -332,7 +334,7 @@ bool GameLogique::getfriendlyfire() {
     std::string friendlyfireStr;
     const libconfig::Setting& root = cfg.getRoot();
     const libconfig::Setting& keys = root["Keys"];
-    
+
     for (int i = 0; i < keys.getLength(); ++i) {
         const libconfig::Setting& key = keys[i];
         std::string name;
@@ -343,22 +345,21 @@ bool GameLogique::getfriendlyfire() {
         }
     }
 
-    if (friendlyfireStr == "ON")
-        return true;
+    if (friendlyfireStr == "ON") return true;
     return false;
 }
 
 void GameLogique::runGame() {
-    std::clock_t clock      = std::clock();
-    std::clock_t spawnClock = std::clock();
-    std::clock_t bonusClock = std::clock();
+    std::clock_t clock           = std::clock();
+    std::clock_t spawnClock      = std::clock();
+    std::clock_t bonusClock      = std::clock();
     int friendlyFireCheckCounter = 0;
-    std::clock_t pingClock  = std::clock();
+    std::clock_t pingClock       = std::clock();
 
     while (1) {
         if (this->running) {
             if (friendlyFireCheckCounter == 0) {
-                friendlyfire = getfriendlyfire();
+                friendlyfire             = getfriendlyfire();
                 friendlyFireCheckCounter = 999;
             }
 
@@ -373,8 +374,8 @@ void GameLogique::runGame() {
                     std::lock_guard<std::mutex> lock(this->_mutex);
                     sys.shoot_player_pattern_system(this->reg, this->_networkSender);
                     sys.shoot_straight_pattern_system(this->reg, this->_networkSender);
-                    sys.collision_system(reg, std::make_pair<size_t, size_t>(1920, 1080), this->_networkSender,
-                                        logger, friendlyfire);
+                    sys.collision_system(reg, std::make_pair<size_t, size_t>(1920, 1080),
+                                         this->_networkSender, logger, friendlyfire);
                     sys.boss_system(reg, this->_networkSender);
                 }
                 sys.position_system(reg, this->_networkSender, logger);
@@ -385,7 +386,7 @@ void GameLogique::runGame() {
                 spawnClock = std::clock();
             }
             if (static_cast<float>(std::clock() - bonusClock) / CLOCKS_PER_SEC > 20) {
-                char bonusType = 0x21 +  rand() % 5;
+                char bonusType = 0x21 + rand() % 5;
                 this->spawnBonus(bonusType, rand() % 1920, rand() % 1080);
                 bonusClock = std::clock();
             }
@@ -395,11 +396,11 @@ void GameLogique::runGame() {
             }
             if (this->areAllPlayersDead() == true) {
                 this->clearGame();
-                #ifdef _WIN32
-                    Sleep(1000);
-                #else
-                    sleep(1);
-                #endif
+#ifdef _WIN32
+                Sleep(1000);
+#else
+                sleep(1);
+#endif
                 this->_networkSender->sendStateChange(1, 0x04);
                 this->running       = false;
                 this->_currentLevel = 0;
@@ -422,27 +423,27 @@ void GameLogique::handleChangeLevel(unsigned int newLevel) {
         libconfig::Setting& levels = this->_gameConfig.lookup("Menu.Game.level");
         if (newLevel >= (unsigned int)levels.getLength()) {
             this->running = false;
-            #ifdef _WIN32
-                Sleep(10);
-            #else
-                usleep(10000);
-            #endif
+#ifdef _WIN32
+            Sleep(10);
+#else
+            usleep(10000);
+#endif
             this->_networkSender->sendStateChange(1, 0x04);
             this->_currentLevel = 0;
-            #ifdef _WIN32
-                Sleep(10);
-            #else
-                usleep(10000);
-            #endif
+#ifdef _WIN32
+            Sleep(10);
+#else
+            usleep(10000);
+#endif
             this->_networkSender->sendLevelUpdate(this->_currentLevel);
             this->updateLevelConfig();
             return;
         }
-        #ifdef _WIN32
-            Sleep(10);
-        #else
-            usleep(10000);
-        #endif
+#ifdef _WIN32
+        Sleep(10);
+#else
+        usleep(10000);
+#endif
         this->_networkSender->sendLevelUpdate(newLevel);
         this->_currentLevel = newLevel;
         this->updateLevelConfig();
@@ -467,22 +468,22 @@ void GameLogique::clearGame() {
     auto& types = reg.get_components<Type>();
 
     for (size_t i = 0; i < types.size(); ++i) {
-        auto &type = types[i];
-        #ifdef _WIN32
-            Sleep(1);
-        #else
-            usleep(1000);
-        #endif
+        auto& type = types[i];
+#ifdef _WIN32
+        Sleep(1);
+#else
+        usleep(1000);
+#endif
         if (type) {
             this->_networkSender->sendDeleteEntity(i);
             this->reg.kill_entity(i);
         }
     }
-    #ifdef _WIN32
-        Sleep(1);
-    #else
-        usleep(1000);
-    #endif
+#ifdef _WIN32
+    Sleep(1);
+#else
+    usleep(1000);
+#endif
     for (size_t numberPlayer = 0; numberPlayer != this->network->getClientCount(); numberPlayer++) {
         entity_t entity = this->reg.spawn_entity();
         this->reg.add_component<Position>(entity, Position_s{100.f + (100.f * numberPlayer), 100.f});
@@ -498,17 +499,16 @@ void GameLogique::clearGame() {
         this->reg.add_component<CanShootBigMissile>(entity, CanShootBigMissile{0});
         this->_networkSender->sendCreatePlayer(numberPlayer, 100.f, 100 + (100.f * numberPlayer));
         this->playersId[numberPlayer] = entity;
-        #ifdef _WIN32
-            Sleep(1);
-        #else
-            usleep(1000);
-        #endif
+#ifdef _WIN32
+        Sleep(1);
+#else
+        usleep(1000);
+#endif
     }
 }
 
 std::array<char, 6> GameLogique::retrieveInputKeys() {
-    try
-    {
+    try {
         libconfig::Config cfg;
         std::string configPath = std::string("config") + PATH_SEPARATOR + "key.cfg";
         cfg.readFile(configPath.c_str());
@@ -519,7 +519,7 @@ std::array<char, 6> GameLogique::retrieveInputKeys() {
 
         // Map to associate key names with their respective index in the array
         std::unordered_map<std::string, int> keyMap = {{"up", 0},    {"down", 1},  {"left", 2},
-                                                    {"right", 3}, {"shoot", 4}, {"settings", 5}};
+                                                       {"right", 3}, {"shoot", 4}, {"settings", 5}};
 
         for (int i = 0; i < keys.getLength(); ++i) {
             const libconfig::Setting& key = keys[i];
@@ -533,10 +533,8 @@ std::array<char, 6> GameLogique::retrieveInputKeys() {
                 inputKeys[it->second] = keyStr[0];
             }
         }
-        return inputKeys;        
-    }
-    catch(const std::exception& e)
-    {
+        return inputKeys;
+    } catch (const std::exception& e) {
         std::cerr << e.what() << std::endl;
         return {'Z', 'S', 'Q', 'D', 'X', 'P'};
     }
@@ -578,7 +576,8 @@ void GameLogique::handleClientInput(std::pair<std::string, uint32_t> message) {
         } else if (input == keys[3]) { // LEFT
             velocitie->x = -2;
         } else if (input == keys[4]) { // SHOOT
-                this->sys.shoot_system(reg, message.second, this->playersId[message.second], this->_networkSender, logger);
+            this->sys.shoot_system(reg, message.second, this->playersId[message.second], this->_networkSender,
+                                   logger);
         }
     }
 }
@@ -643,8 +642,9 @@ void GameLogique::handleRecieve() {
                 if (running == false) break;
                 float value;
                 std::memcpy(&value, &message.first[1], sizeof(float));
-                auto& speed                           = reg.get_components<ShootingSpeed_s>();
-                if (this->playersId[message.second] < speed.size() && speed[this->playersId[message.second]]) {
+                auto& speed = reg.get_components<ShootingSpeed_s>();
+                if (this->playersId[message.second] < speed.size()
+                    && speed[this->playersId[message.second]]) {
                     speed[this->playersId[message.second]]->shooting_speed = value;
                 }
                 break;
@@ -655,7 +655,7 @@ void GameLogique::handleRecieve() {
                 std::memcpy(&pos_x, &message.first[2], sizeof(int));
                 std::memcpy(&pos_y, &message.first[6], sizeof(int));
                 if (reg.get_components<Position_s>().size() > this->playersId[message.second]) {
-                    auto &position = reg.get_components<Position_s>()[this->playersId[message.second]];
+                    auto& position = reg.get_components<Position_s>()[this->playersId[message.second]];
                     position->x    = pos_x;
                     position->y    = pos_y;
                     _networkSender->sendPositionUpdate(this->playersId[message.second], pos_x, pos_y);
@@ -667,7 +667,7 @@ void GameLogique::handleRecieve() {
                 int value;
                 std::memcpy(&value, &message.first[1], sizeof(int));
                 if (this->playersId[message.second] < reg.get_components<Health_s>().size()) {
-                    auto& playerHealth   = reg.get_components<Health_s>()[this->playersId[message.second]];
+                    auto& playerHealth = reg.get_components<Health_s>()[this->playersId[message.second]];
                     if (playerHealth) {
                         playerHealth->health = value;
                     }
@@ -713,23 +713,27 @@ void GameLogique::handleClientConnection() {
                     auto& type     = types[i];
                     if (type && position && (i != clientId || running)) {
                         switch (type->type) {
-                            case EntityType::ENEMY:
-                                this->_networkSender->sendCreateEnemy(0x03, i, position->x, position->y, clientId);
-                                break;
-                            case EntityType::BOSS:
-                                this->_networkSender->sendCreateEnemy(0x10, i, position->x, position->y, clientId);
-                                break;
-                            case EntityType::PLAYER:
-                                this->_networkSender->sendCreatePlayer(i, position->x, position->y, clientId);
-                                break;
-                            case EntityType::PLAYER_PROJECTILE:
-                                this->_networkSender->sendCreateProjectil(i, position->x, position->y, 0, clientId);
-                                break;
-                            case EntityType::ENEMY_PROJECTILE:
-                                this->_networkSender->sendCreateProjectil(i, position->x, position->y, 0, clientId);
-                                break;
-                            default:
-                                break;
+                        case EntityType::ENEMY:
+                            this->_networkSender->sendCreateEnemy(0x03, i, position->x, position->y,
+                                                                  clientId);
+                            break;
+                        case EntityType::BOSS:
+                            this->_networkSender->sendCreateEnemy(0x10, i, position->x, position->y,
+                                                                  clientId);
+                            break;
+                        case EntityType::PLAYER:
+                            this->_networkSender->sendCreatePlayer(i, position->x, position->y, clientId);
+                            break;
+                        case EntityType::PLAYER_PROJECTILE:
+                            this->_networkSender->sendCreateProjectil(i, position->x, position->y, 0,
+                                                                      clientId);
+                            break;
+                        case EntityType::ENEMY_PROJECTILE:
+                            this->_networkSender->sendCreateProjectil(i, position->x, position->y, 0,
+                                                                      clientId);
+                            break;
+                        default:
+                            break;
                         }
                     }
                 }

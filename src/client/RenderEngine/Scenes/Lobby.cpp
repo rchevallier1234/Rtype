@@ -199,8 +199,7 @@ void RType::Lobby::displaySubtitles() {
     RenderTexture.draw(subtitle);
 }
 
-void RType::Lobby::displayConnectedPlayer()
-{
+void RType::Lobby::displayConnectedPlayer() {
     std::lock_guard<std::mutex> lock(*this->_mutex.get());
     float totalHeight      = window->getSize().y;
     float playerAreaHeight = 500;

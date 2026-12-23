@@ -16,7 +16,7 @@ typedef struct IsBigMissile_s {
          * @brief IsBigMissile component, add a IsBigMissile to an entity
          *
          */
-        bool isBigMissile;         // the entity is a BigMissile
+        bool isBigMissile; // the entity is a BigMissile
 } IsBigMissile;
 
 #endif /* !ISBIGMISSILE_HPP_ */

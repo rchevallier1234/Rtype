@@ -32,7 +32,7 @@ void Systems::position_system(Registry& reg,
                 }
             }
             if (type->type == EntityType::PLAYER) {
-                auto &playerDirection = directions[i];
+                auto& playerDirection = directions[i];
                 if (playerDirection->x != vel->x || playerDirection->y != vel->y) {
                     playerDirection->x = vel->x;
                     playerDirection->y = vel->y;
@@ -145,8 +145,7 @@ void Systems::check_entities_collisions(Registry& reg,
                                         std::unique_ptr<NetworkSender>& networkSender,
                                         Type_s* entityType1,
                                         Type_s* entityType2,
-                                        bool friendlyfire)
-{
+                                        bool friendlyfire) {
     bool collisionX =
         entityPos1->x < entityPos2->x + entitySize2->x && entityPos1->x + entitySize1->x > entityPos2->x;
     bool collisionY =
@@ -154,8 +153,9 @@ void Systems::check_entities_collisions(Registry& reg,
 
     bool playerTakeDamage =
         (entityType1->type == EntityType::PLAYER && entityType2->type == EntityType::ENEMY_PROJECTILE)
-        || (entityType1->type == EntityType::PLAYER && entityType2->type == EntityType::ENEMY) 
-        || (entityType1->type == EntityType::PLAYER  && entityType2->type == EntityType::PLAYER_PROJECTILE && friendlyfire == true && entityId1 != reg.get_components<ParentId_s>()[entityId2]->ParentId);
+        || (entityType1->type == EntityType::PLAYER && entityType2->type == EntityType::ENEMY)
+        || (entityType1->type == EntityType::PLAYER && entityType2->type == EntityType::PLAYER_PROJECTILE
+            && friendlyfire == true && entityId1 != reg.get_components<ParentId_s>()[entityId2]->ParentId);
 
     bool enemyTakeDamage =
         (entityType1->type == EntityType::ENEMY && entityType2->type == EntityType::PLAYER_PROJECTILE);
@@ -167,14 +167,14 @@ void Systems::check_entities_collisions(Registry& reg,
         (entityType1->type == EntityType::BOSS && entityType2->type == EntityType::PLAYER_PROJECTILE);
 
     if (collisionX == false || collisionY == false
-        || (playerTakeDamage == false && enemyTakeDamage == false && bossTakeDamage == false && playerTakeBonus == false)) { // No collision
+        || (playerTakeDamage == false && enemyTakeDamage == false && bossTakeDamage == false
+            && playerTakeBonus == false)) { // No collision
         return;
     }
 
     if (playerTakeDamage && collisionX && collisionY) {
-        auto &playerHealth = reg.get_components<Health_s>()[entityId1];
-        auto &enemyDamage = reg.get_components<Damage_s>()[entityId2];
-        
+        auto& playerHealth = reg.get_components<Health_s>()[entityId1];
+        auto& enemyDamage  = reg.get_components<Damage_s>()[entityId2];
 
         if (playerHealth && enemyDamage) {
             if (playerHealth->isDamageable == true) {
@@ -210,7 +210,7 @@ void Systems::check_entities_collisions(Registry& reg,
         // logger.log(RType::Logger::RTYPEINFO, "Enemy take damage");
         auto& enemyHealth      = reg.get_components<Health_s>()[entityId1];
         auto& projectileDamage = reg.get_components<Damage_s>()[entityId2];
-        size_t maxHealth = enemyHealth->health;
+        size_t maxHealth       = enemyHealth->health;
         if (enemyHealth && projectileDamage) {
             if (projectileDamage->damage > enemyHealth->health) {
                 enemyHealth->health = 0;
@@ -226,14 +226,16 @@ void Systems::check_entities_collisions(Registry& reg,
         } else {
             logger.log(RType::Logger::RTYPEERROR, "Error while getting health or damage component for enemy");
         }
-        if (reg.get_components<IsBigMissile>().size() > entityId2 && reg.get_components<IsBigMissile>()[entityId2]) {
+        if (reg.get_components<IsBigMissile>().size() > entityId2
+            && reg.get_components<IsBigMissile>()[entityId2]) {
             if (projectileDamage->damage <= maxHealth) {
                 reg.kill_entity(entityId2);
                 networkSender->sendDeleteEntity(entityId2);
             } else {
                 projectileDamage->damage -= maxHealth;
             }
-        } else if (!(reg.get_components<IsBigMissile>().size() > entityId2 && reg.get_components<IsBigMissile>()[entityId2])) {
+        } else if (!(reg.get_components<IsBigMissile>().size() > entityId2
+                     && reg.get_components<IsBigMissile>()[entityId2])) {
             // If enemy take damage, it is only a projectile so we delete it
             reg.kill_entity(entityId2);
             networkSender->sendDeleteEntity(entityId2);
@@ -243,7 +245,7 @@ void Systems::check_entities_collisions(Registry& reg,
     if (playerTakeBonus && collisionX && collisionY) {
         auto& playerHealth = reg.get_components<Health_s>()[entityId1];
         auto& bonusType    = reg.get_components<Type_s>()[entityId2];
-        auto& bonustag    = reg.get_components<Tag_s>()[entityId2];
+        auto& bonustag     = reg.get_components<Tag_s>()[entityId2];
 
         if (playerHealth && bonusType) {
             if (bonusType->type == EntityType::POWERUP && bonustag->tag == "shield_bonus") {
@@ -278,7 +280,7 @@ void Systems::check_entities_collisions(Registry& reg,
 
     if (bossTakeDamage && collisionX && collisionY) {
         logger.log(RType::Logger::RTYPEINFO, "Boss take damage");
-        auto& bossHealth      = reg.get_components<Health_s>()[entityId1];
+        auto& bossHealth       = reg.get_components<Health_s>()[entityId1];
         auto& projectileDamage = reg.get_components<Damage_s>()[entityId2];
 
         if (bossHealth && projectileDamage) { // if the boss has a health and the projectile has a damage
@@ -298,56 +300,64 @@ void Systems::check_entities_collisions(Registry& reg,
 }
 
 struct SpatialHash {
-    int cellSize;
-    std::unordered_map<int, std::vector<size_t>> grid;
+        int cellSize;
+        std::unordered_map<int, std::vector<size_t>> grid;
 
-    // Renommage du paramètre du constructeur pour éviter le shadowing
-    SpatialHash(int initialCellSize) : cellSize(initialCellSize) {}
-
-    // Hash function for a cell key
-    int hash(int x, int y) const {
-        return std::hash<int>()(x / cellSize) ^ std::hash<int>()(y / cellSize);
-    }
-
-    // Insert an entity
-    void insert(int x, int y, size_t entityIndex) {
-        int cellKey = hash(x, y);
-        grid[cellKey].push_back(entityIndex);
-    }
-
-    // Get nearby entities for a given position
-    std::vector<size_t> getNearbyEntities(int x, int y) const {
-        std::vector<size_t> nearbyEntities;
-        
-        // Precompute the (dx, dy) offsets for the cell and its 8 adjacent cells
-        constexpr std::array<std::array<int, 2>, 9> offsets = {{
-            {{-1, -1}}, {{0, -1}}, {{1, -1}}, // Top-left,    Top,    Top-right
-            {{-1,  0}}, {{0,  0}}, {{1,  0}}, // Left,        Center, Right
-            {{-1,  1}}, {{0,  1}}, {{1,  1}}  // Bottom-left, Bottom, Bottom-right
-        }};
-
-        // Iterate over the cell and its 8 adjacent cells
-        for (const auto& [dx, dy] : offsets) {
-            int adjacentCellKey = hash(x + dx * cellSize, y + dy * cellSize);
-            auto it = grid.find(adjacentCellKey);
-            if (it != grid.end()) { // If the cell exists
-                nearbyEntities.insert(nearbyEntities.end(), it->second.begin(), it->second.end());
-            }
+        // Renommage du paramètre du constructeur pour éviter le shadowing
+        SpatialHash(int initialCellSize) : cellSize(initialCellSize) {
         }
 
-        return nearbyEntities;
-    }
+        // Hash function for a cell key
+        int hash(int x, int y) const {
+            return std::hash<int>()(x / cellSize) ^ std::hash<int>()(y / cellSize);
+        }
+
+        // Insert an entity
+        void insert(int x, int y, size_t entityIndex) {
+            int cellKey = hash(x, y);
+            grid[cellKey].push_back(entityIndex);
+        }
+
+        // Get nearby entities for a given position
+        std::vector<size_t> getNearbyEntities(int x, int y) const {
+            std::vector<size_t> nearbyEntities;
+
+            // Precompute the (dx, dy) offsets for the cell and its 8 adjacent cells
+            constexpr std::array<std::array<int, 2>, 9> offsets = {{
+                {{-1, -1}},
+                {{0, -1}},
+                {{1, -1}}, // Top-left,    Top,    Top-right
+                {{-1, 0}},
+                {{0, 0}},
+                {{1, 0}}, // Left,        Center, Right
+                {{-1, 1}},
+                {{0, 1}},
+                {{1, 1}} // Bottom-left, Bottom, Bottom-right
+            }};
+
+            // Iterate over the cell and its 8 adjacent cells
+            for (const auto& [dx, dy] : offsets) {
+                int adjacentCellKey = hash(x + dx * cellSize, y + dy * cellSize);
+                auto it             = grid.find(adjacentCellKey);
+                if (it != grid.end()) { // If the cell exists
+                    nearbyEntities.insert(nearbyEntities.end(), it->second.begin(), it->second.end());
+                }
+            }
+
+            return nearbyEntities;
+        }
 };
 
 void Systems::collision_system(Registry& reg,
-                              std::pair<size_t, size_t> MapSize,
-                              std::unique_ptr<NetworkSender>& networkSender,
-                              RType::Logger& logger, bool friendlyfire) {
-    auto &positions = reg.get_components<Position_s>();
-    auto &sizes = reg.get_components<Size_s>();
-    auto &types = reg.get_components<Type_s>();
+                               std::pair<size_t, size_t> MapSize,
+                               std::unique_ptr<NetworkSender>& networkSender,
+                               RType::Logger& logger,
+                               bool friendlyfire) {
+    auto& positions = reg.get_components<Position_s>();
+    auto& sizes     = reg.get_components<Size_s>();
+    auto& types     = reg.get_components<Type_s>();
 
-    int cellSize = 100; 
+    int cellSize = 100;
     SpatialHash spatialHash(cellSize); // Create a spatial hash with a cell size of 100
 
     // Insert all entities into the spatial hash
@@ -359,15 +369,15 @@ void Systems::collision_system(Registry& reg,
 
     // Check collisions between entities
     for (size_t i = 0; i < positions.size() && i < sizes.size(); ++i) {
-        if (!positions[i] || !sizes[i] || !types[i])
-            continue;
+        if (!positions[i] || !sizes[i] || !types[i]) continue;
 
-        auto &entityPos = *positions[i];
-        auto &entitySize = *sizes[i];
-        auto &entityType = *types[i];
+        auto& entityPos  = *positions[i];
+        auto& entitySize = *sizes[i];
+        auto& entityType = *types[i];
 
         // Check if the entity is colliding with the map borders
-        check_borders_collisions(reg, i, &entityPos, &entitySize, &entityType, MapSize, logger, networkSender);
+        check_borders_collisions(reg, i, &entityPos, &entitySize, &entityType, MapSize, logger,
+                                 networkSender);
 
         // Get nearby entities from the spatial hash
         auto nearbyEntities = spatialHash.getNearbyEntities(entityPos.x, entityPos.y);
@@ -375,12 +385,13 @@ void Systems::collision_system(Registry& reg,
         for (size_t j : nearbyEntities) {
             if (i == j || !positions[j] || !sizes[j] || !types[j]) continue;
 
-            auto &entityPos2 = *positions[j];
-            auto &entitySize2 = *sizes[j];
-            auto &entityType2 = *types[j];
+            auto& entityPos2  = *positions[j];
+            auto& entitySize2 = *sizes[j];
+            auto& entityType2 = *types[j];
 
             // Check if the entities are colliding
-            check_entities_collisions(reg, i, &entityPos, &entitySize, j, &entityPos2, &entitySize2, logger, networkSender, &entityType, &entityType2, friendlyfire);
+            check_entities_collisions(reg, i, &entityPos, &entitySize, j, &entityPos2, &entitySize2, logger,
+                                      networkSender, &entityType, &entityType2, friendlyfire);
         }
     }
 }
@@ -391,14 +402,14 @@ void Systems::shoot_system(Registry& reg,
                            std::unique_ptr<NetworkSender>& networkSender,
                            RType::Logger& logger) {
     (void)logger;
-    bool haveShoot = false;
-    auto& positions      = reg.get_components<Position_s>();
-    auto& types          = reg.get_components<Type_s>();
-    auto& shootingSpeeds = reg.get_components<ShootingSpeed_s>();
-    auto& shoots         = reg.get_components<Shoot>();
-    auto& sizes          = reg.get_components<Size>();
-    auto& canShootMissiles       = reg.get_components<CanShootMissiles>();
-    auto& canShootBigMissiles       = reg.get_components<CanShootBigMissile>();
+    bool haveShoot            = false;
+    auto& positions           = reg.get_components<Position_s>();
+    auto& types               = reg.get_components<Type_s>();
+    auto& shootingSpeeds      = reg.get_components<ShootingSpeed_s>();
+    auto& shoots              = reg.get_components<Shoot>();
+    auto& sizes               = reg.get_components<Size>();
+    auto& canShootMissiles    = reg.get_components<CanShootMissiles>();
+    auto& canShootBigMissiles = reg.get_components<CanShootBigMissile>();
 
     auto& pos           = positions[playerId];
     auto& type          = types[playerId];
@@ -410,7 +421,7 @@ void Systems::shoot_system(Registry& reg,
         std::chrono::duration<float> fs = now - shoot->shootCooldown;
         float elapsed_seconds           = std::chrono::duration_cast<std::chrono::milliseconds>(fs).count();
         if (elapsed_seconds >= shootingSpeed->shooting_speed * 1000) {
-            haveShoot = true;
+            haveShoot            = true;
             shoot->shootCooldown = now;
             float projectileX    = pos->x + 10;
 
@@ -418,21 +429,23 @@ void Systems::shoot_system(Registry& reg,
             reg.add_component<Type_s>(projectile, Type_s{EntityType::PLAYER_PROJECTILE});
             reg.add_component<ParentId>(projectile, ParentId{playerId});
 
-            if (canShootBigMissiles.size() > playerId && canShootBigMissiles[playerId] && canShootBigMissiles[playerId]->number != 0) {
+            if (canShootBigMissiles.size() > playerId && canShootBigMissiles[playerId]
+                && canShootBigMissiles[playerId]->number != 0) {
                 canShootBigMissiles[playerId]->number--;
-                float projectileY    = pos->y - (160 / 2);
-                reg.add_component<Position_s>(
-                    projectile, Position_s{projectileX + (size->x / 2), projectileY + (size->y / 2) - (30 / 2)});
+                float projectileY = pos->y - (160 / 2);
+                reg.add_component<Position_s>(projectile, Position_s{projectileX + (size->x / 2),
+                                                                     projectileY + (size->y / 2) - (30 / 2)});
                 reg.add_component<Velocity_s>(projectile, Velocity_s{2.5f, 0.0f});
                 reg.add_component<Damage_s>(projectile, Damage_s{400});
                 reg.add_component<Size>(projectile, Size{240, 160});
                 reg.add_component<IsBigMissile>(projectile, IsBigMissile{true});
                 networkSender->sendCreateBigMissile(playerId, projectileX, projectileY, clientId);
                 networkSender->sendShootSound();
-            } else if (canShootMissiles.size() > playerId && canShootMissiles[playerId] && canShootMissiles[playerId]->number != 0) {
-                float projectileY    = pos->y - (30 / 2);
-                reg.add_component<Position_s>(
-                    projectile, Position_s{projectileX + (size->x / 2), projectileY + (size->y / 2) - (30 / 2)});
+            } else if (canShootMissiles.size() > playerId && canShootMissiles[playerId]
+                       && canShootMissiles[playerId]->number != 0) {
+                float projectileY = pos->y - (30 / 2);
+                reg.add_component<Position_s>(projectile, Position_s{projectileX + (size->x / 2),
+                                                                     projectileY + (size->y / 2) - (30 / 2)});
                 canShootMissiles[playerId]->number--;
                 reg.add_component<ShootEnnemyMissile>(projectile, ShootEnnemyMissile{3.0f});
                 reg.add_component<Size>(projectile, Size{70, 30});
@@ -441,9 +454,9 @@ void Systems::shoot_system(Registry& reg,
                 networkSender->sendCreateMissile(playerId, projectileX, projectileY);
                 networkSender->sendShootSound();
             } else {
-                float projectileY    = pos->y - (30 / 2);
-                reg.add_component<Position_s>(
-                    projectile, Position_s{projectileX + (size->x / 2), projectileY + (size->y / 2) - (30 / 2)});
+                float projectileY = pos->y - (30 / 2);
+                reg.add_component<Position_s>(projectile, Position_s{projectileX + (size->x / 2),
+                                                                     projectileY + (size->y / 2) - (30 / 2)});
                 reg.add_component<Velocity_s>(projectile, Velocity_s{3.0f, 0.0f});
                 reg.add_component<Size>(projectile, Size{70, 30});
                 reg.add_component<Damage_s>(projectile, Damage_s{25});
@@ -453,23 +466,25 @@ void Systems::shoot_system(Registry& reg,
         }
     }
     if (haveShoot) {
-        auto& clones  = reg.get_components<Clone>();
+        auto& clones = reg.get_components<Clone>();
         for (size_t i = 0; i < clones.size(); ++i) {
-            auto &clone = clones[i];
+            auto& clone = clones[i];
             if (clone && clone->playerId == playerId) {
-                auto& clonePos = positions[i];
+                auto& clonePos  = positions[i];
                 auto& cloneSize = sizes[i];
                 if (clonePos && cloneSize) {
                     entity_t projectile = reg.spawn_entity();
                     reg.add_component<Type_s>(projectile, Type_s{EntityType::PLAYER_PROJECTILE});
                     reg.add_component<ParentId>(projectile, ParentId{i});
-                    float projectileY    = clonePos->y - (30 / 2);
-                    reg.add_component<Position_s>(
-                        projectile, Position_s{clonePos->x + 10 + (cloneSize->x / 2), projectileY + (cloneSize->y / 2) - (30 / 2)});
+                    float projectileY = clonePos->y - (30 / 2);
+                    reg.add_component<Position_s>(projectile,
+                                                  Position_s{clonePos->x + 10 + (cloneSize->x / 2),
+                                                             projectileY + (cloneSize->y / 2) - (30 / 2)});
                     reg.add_component<Velocity_s>(projectile, Velocity_s{3.0f, 0.0f});
                     reg.add_component<Size>(projectile, Size{70, 30});
                     reg.add_component<Damage_s>(projectile, Damage_s{10});
-            networkSender->sendCreateProjectil(i, clonePos->x + 10 + (cloneSize->x / 2), projectileY, 4);
+                    networkSender->sendCreateProjectil(i, clonePos->x + 10 + (cloneSize->x / 2), projectileY,
+                                                       4);
                 }
             }
         }
@@ -655,16 +670,15 @@ void Systems::wave_pattern_system(Registry& reg, RType::Logger& logger) {
         if (pattern && position && velocity) {
             auto now                        = std::chrono::steady_clock::now();
             std::chrono::duration<float> fs = now - pattern->creation;
-            float elapsed_seconds           = std::chrono::duration_cast<std::chrono::milliseconds>(fs).count();
-            velocity->x = -1;
+            float elapsed_seconds = std::chrono::duration_cast<std::chrono::milliseconds>(fs).count();
+            velocity->x           = -1;
             position->y += (pattern->amplitude * std::sin(pattern->frequency * (elapsed_seconds / 10)));
         }
         // logger.log(RType::Logger::LogType::INFO, "Player %d shot a projectile", playerId);
     }
 }
 
-void Systems::wave_of_ennemy_from_boss1(Registry& reg, std::unique_ptr<NetworkSender>& networkSender)
-{
+void Systems::wave_of_ennemy_from_boss1(Registry& reg, std::unique_ptr<NetworkSender>& networkSender) {
     for (int ennemy_number = 0; ennemy_number < 5; ++ennemy_number) {
         size_t enemy = reg.spawn_entity();
         reg.add_component<Position>(enemy, Position_s{1620, (float)ennemy_number * 200});
@@ -673,59 +687,65 @@ void Systems::wave_of_ennemy_from_boss1(Registry& reg, std::unique_ptr<NetworkSe
         reg.add_component<Health>(enemy, Health_s{100, 100, false, false});
         reg.add_component<Size>(enemy, Size{50, 50});
         reg.add_component<Damage>(enemy, Damage{20});
-        if (ennemy_number == 0) {              
+        if (ennemy_number == 0) {
             reg.add_component<StraightLinePattern>(enemy, StraightLinePattern{-1});
-            reg.add_component<ShootStraightPattern>(enemy, ShootStraightPattern{2.0, 2.0, std::chrono::steady_clock::now()});
+            reg.add_component<ShootStraightPattern>(
+                enemy, ShootStraightPattern{2.0, 2.0, std::chrono::steady_clock::now()});
             networkSender->sendCreateEnemy(0x03, enemy, 1620, ennemy_number * 200);
         }
-        if (ennemy_number == 1) {                       
-            reg.add_component<Wave_pattern>(enemy, Wave_pattern{1.f, 0.02f, std::chrono::steady_clock::now()});
-            reg.add_component<ShootStraightPattern>(enemy, ShootStraightPattern{2.0, 2.0, std::chrono::steady_clock::now()});
+        if (ennemy_number == 1) {
+            reg.add_component<Wave_pattern>(enemy,
+                                            Wave_pattern{1.f, 0.02f, std::chrono::steady_clock::now()});
+            reg.add_component<ShootStraightPattern>(
+                enemy, ShootStraightPattern{2.0, 2.0, std::chrono::steady_clock::now()});
             networkSender->sendCreateEnemy(0x03, enemy, 1620, ennemy_number * 200);
         }
-        if (ennemy_number == 2) {                       
+        if (ennemy_number == 2) {
             reg.add_component<StraightLinePattern>(enemy, StraightLinePattern{-1});
-            reg.add_component<ShootPlayerPattern>(enemy, ShootPlayerPattern{2, 5, std::chrono::steady_clock::now()});
+            reg.add_component<ShootPlayerPattern>(enemy,
+                                                  ShootPlayerPattern{2, 5, std::chrono::steady_clock::now()});
             networkSender->sendCreateEnemy(0x03, enemy, 1620, ennemy_number * 200);
         }
-        if (ennemy_number == 3) {                       
+        if (ennemy_number == 3) {
             reg.add_component<StraightLinePattern>(enemy, StraightLinePattern{-1});
-            reg.add_component<ShootStraightPattern>(enemy, ShootStraightPattern{2.0, 2.0, std::chrono::steady_clock::now()});
+            reg.add_component<ShootStraightPattern>(
+                enemy, ShootStraightPattern{2.0, 2.0, std::chrono::steady_clock::now()});
             networkSender->sendCreateEnemy(0x03, enemy, 1620, ennemy_number * 200);
         }
-        if (ennemy_number == 4) {                       
+        if (ennemy_number == 4) {
             reg.add_component<PlayerFollowingPattern>(enemy, PlayerFollowingPattern{0.5f});
-            reg.add_component<ShootPlayerPattern>(enemy, ShootPlayerPattern{2, 5, std::chrono::steady_clock::now()});
+            reg.add_component<ShootPlayerPattern>(enemy,
+                                                  ShootPlayerPattern{2, 5, std::chrono::steady_clock::now()});
             networkSender->sendCreateEnemy(0x03, enemy, 1620, ennemy_number * 200);
         }
     }
 }
 
-void Systems::wave_of_ennemy_from_boss2(Registry& reg, std::unique_ptr<NetworkSender>& networkSender)
-{
+void Systems::wave_of_ennemy_from_boss2(Registry& reg, std::unique_ptr<NetworkSender>& networkSender) {
     for (int ennemy_number = 0; ennemy_number < 5; ++ennemy_number) {
         size_t enemy = reg.spawn_entity();
-        reg.add_component<Position>(enemy, Position_s{(float)1620 + ennemy_number * 50, (float)300 + ennemy_number * 25});
+        reg.add_component<Position>(
+            enemy, Position_s{(float)1620 + ennemy_number * 50, (float)300 + ennemy_number * 25});
         reg.add_component<Velocity>(enemy, Velocity_s{-1.0f, 0.0f});
         reg.add_component<Type>(enemy, Type_s{EntityType::ENEMY});
         reg.add_component<Health>(enemy, Health_s{100, 100, false, false});
         reg.add_component<Size>(enemy, Size{50, 50});
         reg.add_component<Damage>(enemy, Damage{20});
-        reg.add_component<Wave_pattern>(enemy, Wave_pattern{2.f, 0.02f * (float)(ennemy_number + 1), std::chrono::steady_clock::now()});
-        reg.add_component<ShootPlayerPattern>(enemy, ShootPlayerPattern{2, 5, std::chrono::steady_clock::now()});
+        reg.add_component<Wave_pattern>(
+            enemy, Wave_pattern{2.f, 0.02f * (float)(ennemy_number + 1), std::chrono::steady_clock::now()});
+        reg.add_component<ShootPlayerPattern>(enemy,
+                                              ShootPlayerPattern{2, 5, std::chrono::steady_clock::now()});
         networkSender->sendCreateEnemy(0x03, enemy, 1620, ennemy_number * 200);
     }
 }
 
-void Systems::wave_of_ennemy_from_boss3(Registry& reg, std::unique_ptr<NetworkSender>& networkSender)
-{
+void Systems::wave_of_ennemy_from_boss3(Registry& reg, std::unique_ptr<NetworkSender>& networkSender) {
     (void)reg;
     (void)networkSender;
 }
 
-void Systems::boss_system(Registry& reg, std::unique_ptr<NetworkSender>& networkSender)
-{
-    auto& patterns = reg.get_components<BossPatern>();
+void Systems::boss_system(Registry& reg, std::unique_ptr<NetworkSender>& networkSender) {
+    auto& patterns  = reg.get_components<BossPatern>();
     auto& positions = reg.get_components<Position>();
     auto& velocitys = reg.get_components<Velocity>();
 
@@ -735,11 +755,11 @@ void Systems::boss_system(Registry& reg, std::unique_ptr<NetworkSender>& network
         auto& velocity = velocitys[i];
         if (pattern && position && velocity) {
             if (position->y >= 800) {
-                pattern->up = false;
+                pattern->up   = false;
                 pattern->down = true;
             }
             if (position->y <= 0) {
-                pattern->up = true;
+                pattern->up   = true;
                 pattern->down = false;
             }
             if (pattern->up) {
@@ -790,9 +810,10 @@ void Systems::player_following_pattern_system(Registry& reg) {
         auto& position = positions[i];
 
         if (pattern && velocity && position) {
-            std::array<float, 2> target_pos = this->find_closest_entity(reg, &(*position), EntityType::PLAYER);
-            velocity->x                     = target_pos[0] - position->x;
-            velocity->y                     = target_pos[1] - position->y;
+            std::array<float, 2> target_pos =
+                this->find_closest_entity(reg, &(*position), EntityType::PLAYER);
+            velocity->x     = target_pos[0] - position->x;
+            velocity->y     = target_pos[1] - position->y;
             float magnitude = std::sqrt((velocity->x * velocity->x) + (velocity->y * velocity->y));
 
             if (magnitude > 0) {
@@ -855,7 +876,8 @@ void Systems::shoot_player_pattern_system(Registry& reg, std::unique_ptr<Network
             if (elapsed_seconds >= pattern->shootCooldown) {
                 pattern->lastShotTime = now;
 
-                std::array<float, 2> target_pos          = this->find_closest_entity(reg, &(*position), EntityType::PLAYER);
+                std::array<float, 2> target_pos =
+                    this->find_closest_entity(reg, &(*position), EntityType::PLAYER);
                 std::array<float, 2> projectile_velocity = {target_pos[0] - position->x,
                                                             target_pos[1] - position->y};
                 float magnitude = std::sqrt((projectile_velocity[0] * projectile_velocity[0])
@@ -879,14 +901,14 @@ void Systems::shoot_player_pattern_system(Registry& reg, std::unique_ptr<Network
 }
 
 void Systems::clone_system(Registry& reg) {
-    auto& clones  = reg.get_components<Clone>();
+    auto& clones     = reg.get_components<Clone>();
     auto& velocities = reg.get_components<Velocity>();
 
     for (size_t i = 0; i < clones.size(); ++i) {
-        auto &clone = clones[i];
+        auto& clone = clones[i];
         if (clone) {
-            auto &velocityClone = velocities[i];
-            auto &velocityPlayer = velocities[clone->playerId];
+            auto& velocityClone  = velocities[i];
+            auto& velocityPlayer = velocities[clone->playerId];
             if (velocityClone && velocityPlayer) {
                 velocityClone->x = velocityPlayer->x;
                 velocityClone->y = velocityPlayer->y;
@@ -906,8 +928,8 @@ std::array<float, 2> Systems::find_closest_entity(Registry& reg, Position* posit
         auto& target_position = positions[j];
         auto& target_type     = types[j];
         if (target_position && target_type && target_type->type == type) {
-            float target_distance =
-                std::abs(target_position->x - position_entity->x) + std::abs(target_position->y - position_entity->y);
+            float target_distance = std::abs(target_position->x - position_entity->x)
+                                    + std::abs(target_position->y - position_entity->y);
             if (target_distance < min_target_distance) {
                 min_target_distance = target_distance;
                 target_x            = target_position->x;
@@ -918,12 +940,11 @@ std::array<float, 2> Systems::find_closest_entity(Registry& reg, Position* posit
     return (std::array<float, 2>({target_x, target_y}));
 }
 
-
 void Systems::ping_client(Registry& reg, std::unique_ptr<NetworkSender>& networkSender) {
     (void)reg;
-    auto now = std::chrono::system_clock::now();
+    auto now          = std::chrono::system_clock::now();
     std::time_t now_c = std::chrono::system_clock::to_time_t(now);
-    std::tm* localtm = std::localtime(&now_c);
+    std::tm* localtm  = std::localtime(&now_c);
     std::ostringstream oss;
     oss << std::put_time(localtm, "%d/%H/%M/%S");
     std::string formatted_time = oss.str();

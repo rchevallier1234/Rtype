@@ -7,7 +7,10 @@
 
 #include "ProtocolParsing.hpp"
 
-RType::ProtocolParsing::ProtocolParsing(std::string protocolPath, Registry& registry, std::shared_ptr<std::mutex> mutex) : _registry(registry) {
+RType::ProtocolParsing::ProtocolParsing(std::string protocolPath,
+                                        Registry& registry,
+                                        std::shared_ptr<std::mutex> mutex)
+    : _registry(registry) {
     try {
         _protocolPath = protocolPath;
         _cfg.readFile(_protocolPath.c_str());
@@ -23,12 +26,12 @@ RType::ProtocolParsing::ProtocolParsing(std::string protocolPath, Registry& regi
     _messageTypeMap = {{"PLAYER_CREATION", {0x01, "player_creation"}},
                        {"PROJECTILE_CREATION", {0x02, "projectile_creation"}},
                        {"ENEMY_CREATION", {0x03, "enemy_creation"}},
-                        {"MISSILE_CREATION", {0x04, "missile_creation"}},
-                        {"BIG_MISSILE_CREATION", {0x05, "big_missile_creation"}},
+                       {"MISSILE_CREATION", {0x04, "missile_creation"}},
+                       {"BIG_MISSILE_CREATION", {0x05, "big_missile_creation"}},
                        {"BOSS_CREATION", {0x10, "boss_creation"}},
                        {"SHIELD_CREATION", {0x21, "shield_creation"}},
                        {"MACHINEGUN_CREATION", {0x22, "machinegun_creation"}},
-                        {"ROCKET_CREATION", {0x23, "rocket_creation"}},
+                       {"ROCKET_CREATION", {0x23, "rocket_creation"}},
                        {"BEAM_CREATION", {0x24, "beam_creation"}},
                        {"CLONE_CREATION", {0x25, "beam_creation"}},
                        {"WALL_CREATION", {0x26, "wall_creation"}},
@@ -45,7 +48,7 @@ RType::ProtocolParsing::ProtocolParsing(std::string protocolPath, Registry& regi
                        {"LEVEL_UPDATE", {0x3a, "level_update"}},
                        {"PING_CLIENT", {0x99, "ping_client"}},
                        {"SHOOT_SOUND", {0x98, "shoot_sound"}}};
-    _mutex = mutex;
+    _mutex          = mutex;
 }
 
 RType::ProtocolParsing::~ProtocolParsing() {
@@ -92,8 +95,8 @@ bool RType::ProtocolParsing::checkMessageType(const std::string& messageType,
     }
     try {
         int totalSize = element.lookup("total_size");
-        if (index < 0 || index >= static_cast<int>(message.length()) ||
-            static_cast<int>(message.length()) - index < totalSize) {
+        if (index < 0 || index >= static_cast<int>(message.length())
+            || static_cast<int>(message.length()) - index < totalSize) {
             return false;
         }
     } catch (const std::invalid_argument& e) {
@@ -140,12 +143,10 @@ bool RType::ProtocolParsing::parsePlayerCreation(const std::string& message, int
             _registry.add_component<Size>(entity, Size{130, 80});
             _registry.add_component<Type>(entity, Type{EntityType::PLAYER});
             _registry.add_component<Direction>(entity, Direction{1, 0});
-            if (playerId <= 5)
-                playerId = 0;
+            if (playerId <= 5) playerId = 0;
             std::string path = std::string("assets") + PATH_SEPARATOR + "player" + PATH_SEPARATOR + "player_"
-                            + std::to_string(playerId + 1) + ".png";
+                               + std::to_string(playerId + 1) + ".png";
             _registry.add_component<Sprite>(entity, Sprite{path, {263, 116}, {0, 0}});
-
         }
         this->updateIndexFromBinaryData("player_creation", index);
     } catch (const std::exception& e) {
@@ -161,7 +162,7 @@ bool RType::ProtocolParsing::parseEntityCreation(const std::string& message, int
     if (message.length() - index < 13) {
         return false;
     }
-    std::shared_ptr<EntityData> &data = _assetEditorParsing->getEntityData(message[index]);
+    std::shared_ptr<EntityData>& data = _assetEditorParsing->getEntityData(message[index]);
     if (data == nullptr) {
         return false;
     }
@@ -188,20 +189,26 @@ bool RType::ProtocolParsing::parseEntityCreation(const std::string& message, int
             _registry.add_component<Size>(entity, Size{data->size->x, data->size->y});
         }
         if (data->sprite != nullptr) {
-            _registry.add_component<Sprite>(entity, Sprite{data->sprite->spritePath, {data->sprite->rectSize[0], data->sprite->rectSize[1]}, {data->sprite->rectPos[0], data->sprite->rectPos[1]}});
+            _registry.add_component<Sprite>(entity,
+                                            Sprite{data->sprite->spritePath,
+                                                   {data->sprite->rectSize[0], data->sprite->rectSize[1]},
+                                                   {data->sprite->rectPos[0], data->sprite->rectPos[1]}});
         }
         if (data->rotation != nullptr) {
             _registry.add_component<Rotation>(entity, Rotation{data->rotation->rotation});
         }
         if (data->annimation != nullptr) {
-            _registry.add_component<Annimation>(entity, Annimation{data->annimation->annimationSpeed ,data->annimation->annimation, 0, std::chrono::steady_clock::now()});
+            _registry.add_component<Annimation>(entity, Annimation{data->annimation->annimationSpeed,
+                                                                   data->annimation->annimation, 0,
+                                                                   std::chrono::steady_clock::now()});
         }
         if (data->type != nullptr) {
             _registry.add_component<Type>(entity, Type{data->type->type});
         }
         _registry.add_component<Direction>(entity, Direction{-1, 0});
         if (data->health != nullptr) {
-            _registry.add_component<Health>(entity, Health{data->health->health, data->health->health, false, true});
+            _registry.add_component<Health>(entity,
+                                            Health{data->health->health, data->health->health, false, true});
         }
 
         this->updateIndexFromBinaryData("enemy_creation", index);
@@ -250,9 +257,9 @@ bool RType::ProtocolParsing::parseProjectileCreation(const std::string& message,
             path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + "missile_ennemy.png";
         }
         if (parentTag.has_value() && parentTag.value().tag == "player") {
-            path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + PATH_SEPARATOR + "missile_" + std::to_string(parentId + 1) + ".png";
-        }
-        else {
+            path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + PATH_SEPARATOR
+                   + "missile_" + std::to_string(parentId + 1) + ".png";
+        } else {
             path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + "missile_ennemy.png";
         }
 
@@ -295,7 +302,8 @@ bool RType::ProtocolParsing::parseMissileCreation(const std::string& message, in
         _registry.add_component<Rotation>(entity, Rotation{0});
         _registry.add_component<Health>(entity, Health{0, 0, false, true});
 
-        std::string path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + "rocket_player.png";
+        std::string path =
+            std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + "rocket_player.png";
         _registry.add_component<Sprite>(entity, Sprite{path, {165, 66}, {0, 0}});
         this->updateIndexFromBinaryData("missile_creation", index);
     } catch (const std::exception& e) {
@@ -340,15 +348,17 @@ bool RType::ProtocolParsing::parseBigMissileCreation(const std::string& message,
         std::string path;
         auto parentTag = _registry.get_components<Tag>()[projectileId];
         if (parentTag.has_value() && parentTag.value().tag == "player") {
-            path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + PATH_SEPARATOR + "big_missile_" + std::to_string(parentId + 1) + ".png";
+            path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + PATH_SEPARATOR
+                   + "big_missile_" + std::to_string(parentId + 1) + ".png";
         } else {
-            path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + PATH_SEPARATOR + "big_missile_1.png";
+            path = std::string("assets") + PATH_SEPARATOR + "bullet" + PATH_SEPARATOR + PATH_SEPARATOR
+                   + "big_missile_1.png";
         }
         _registry.add_component<Sprite>(entity, Sprite{path, {74, 52}, {0, 0}});
-        std::vector<std::array<int, 4>> annimation = {{0, 0, 74, 52}, {74, 0, 74, 52}, 
-                                                    {148, 0, 74, 52}, {222, 0, 74, 52}, 
-                                                    {296, 0, 74, 52}, {370, 0, 74, 52}};
-        _registry.add_component<Annimation>(entity, Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
+        std::vector<std::array<int, 4>> annimation = {{0, 0, 74, 52},   {74, 0, 74, 52},  {148, 0, 74, 52},
+                                                      {222, 0, 74, 52}, {296, 0, 74, 52}, {370, 0, 74, 52}};
+        _registry.add_component<Annimation>(entity,
+                                            Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
         this->updateIndexFromBinaryData("big_missile_creation", index);
     } catch (const std::exception& e) {
         std::cerr << "An error occurred while creating the projectile" << std::endl;
@@ -429,15 +439,12 @@ bool RType::ProtocolParsing::parseShieldCreation(const std::string& message, int
         path = std::string("assets") + PATH_SEPARATOR + "bonus" + PATH_SEPARATOR + "shield_bonus.png";
         _registry.add_component<Sprite>(entity, Sprite{path, {35, 30}, {0, 0}});
         this->updateIndexFromBinaryData("shield_creation", index);
-        std::vector<std::array<int, 4>> annimation = {{0, 0, 32, 32}, {32, 0, 32, 32}, 
-                                                    {64, 0, 32, 32}, {96, 0, 32, 32}, 
-                                                    {128, 0, 32, 32}, {160, 0, 32, 32},
-                                                    {192, 0, 32, 32}, {224, 0, 32, 32}, 
-                                                    {256, 0, 32, 32}, {288, 0, 32, 32},
-                                                    {320, 0, 32, 32}, {352, 0, 32, 32},
-                                                    {384, 0, 32, 32}, {416, 0, 32, 32},
-                                                    {448, 0, 32, 32}};
-        _registry.add_component<Annimation>(entity, Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
+        std::vector<std::array<int, 4>> annimation = {
+            {0, 0, 32, 32},   {32, 0, 32, 32},  {64, 0, 32, 32},  {96, 0, 32, 32},  {128, 0, 32, 32},
+            {160, 0, 32, 32}, {192, 0, 32, 32}, {224, 0, 32, 32}, {256, 0, 32, 32}, {288, 0, 32, 32},
+            {320, 0, 32, 32}, {352, 0, 32, 32}, {384, 0, 32, 32}, {416, 0, 32, 32}, {448, 0, 32, 32}};
+        _registry.add_component<Annimation>(entity,
+                                            Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
     } catch (const std::exception& e) {
         std::cerr << "An error occurred while creating the bonus" << std::endl;
         return false;
@@ -466,14 +473,16 @@ bool RType::ProtocolParsing::parseBossCreation(const std::string& message, int& 
         _registry.add_component<Position>(entity, Position{posX, posY});
         _registry.add_component<Tag>(entity, Tag{"boss"});
         _registry.add_component<Scale>(entity, Scale{1});
-        _registry.add_component<Health>(entity, Health{100, 100, false, false}); // We can destroy the boss with a projectile
+        _registry.add_component<Health>(
+            entity, Health{100, 100, false, false}); // We can destroy the boss with a projectile
         _registry.add_component<Damage>(entity, Damage{10});
         _registry.add_component<Level>(entity, Level{1});
         _registry.add_component<Rotation>(entity, Rotation{0});
         _registry.add_component<Velocity>(entity, Velocity{0, 0});
         _registry.add_component<Size>(entity, Size{325, 125});
         _registry.add_component<Direction>(entity, Direction{-1, 0});
-        std::string path = std::string("assets") + PATH_SEPARATOR + "ennemy" + PATH_SEPARATOR + "boss" + PATH_SEPARATOR + "boss_2.png";
+        std::string path = std::string("assets") + PATH_SEPARATOR + "ennemy" + PATH_SEPARATOR + "boss"
+                           + PATH_SEPARATOR + "boss_2.png";
         _registry.add_component<Sprite>(entity, Sprite{path, {1300, 500}, {0, 0}});
         this->updateIndexFromBinaryData("boss_creation", index);
     } catch (const std::exception& e) {
@@ -514,15 +523,12 @@ bool RType::ProtocolParsing::parseMachinegunCreation(const std::string& message,
         _registry.add_component<Health>(entity, Health{0, 0, false, true});
         path = std::string("assets") + PATH_SEPARATOR + "bonus" + PATH_SEPARATOR + "machinegun_bonus.png";
         _registry.add_component<Sprite>(entity, Sprite{path, {35, 30}, {0, 0}});
-        std::vector<std::array<int, 4>> annimation = {{0, 0, 32, 32}, {32, 0, 32, 32}, 
-                                                    {64, 0, 32, 32}, {96, 0, 32, 32}, 
-                                                    {128, 0, 32, 32}, {160, 0, 32, 32},
-                                                    {192, 0, 32, 32}, {224, 0, 32, 32}, 
-                                                    {256, 0, 32, 32}, {288, 0, 32, 32},
-                                                    {320, 0, 32, 32}, {352, 0, 32, 32},
-                                                    {384, 0, 32, 32}, {416, 0, 32, 32},
-                                                    {448, 0, 32, 32}};
-        _registry.add_component<Annimation>(entity, Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
+        std::vector<std::array<int, 4>> annimation = {
+            {0, 0, 32, 32},   {32, 0, 32, 32},  {64, 0, 32, 32},  {96, 0, 32, 32},  {128, 0, 32, 32},
+            {160, 0, 32, 32}, {192, 0, 32, 32}, {224, 0, 32, 32}, {256, 0, 32, 32}, {288, 0, 32, 32},
+            {320, 0, 32, 32}, {352, 0, 32, 32}, {384, 0, 32, 32}, {416, 0, 32, 32}, {448, 0, 32, 32}};
+        _registry.add_component<Annimation>(entity,
+                                            Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
         this->updateIndexFromBinaryData("machinegun_creation", index);
     } catch (const std::exception& e) {
         std::cerr << "An error occurred while creating the bonus" << std::endl;
@@ -561,15 +567,12 @@ bool RType::ProtocolParsing::parseRocketCreation(const std::string& message, int
         _registry.add_component<Health>(entity, Health{0, 0, false, true});
         path = std::string("assets") + PATH_SEPARATOR + "bonus" + PATH_SEPARATOR + "rocket_bonus.png";
         _registry.add_component<Sprite>(entity, Sprite{path, {35, 30}, {0, 0}});
-        std::vector<std::array<int, 4>> annimation = {{0, 0, 32, 32}, {32, 0, 32, 32}, 
-                                                    {64, 0, 32, 32}, {96, 0, 32, 32}, 
-                                                    {128, 0, 32, 32}, {160, 0, 32, 32},
-                                                    {192, 0, 32, 32}, {224, 0, 32, 32}, 
-                                                    {256, 0, 32, 32}, {288, 0, 32, 32},
-                                                    {320, 0, 32, 32}, {352, 0, 32, 32},
-                                                    {384, 0, 32, 32}, {416, 0, 32, 32},
-                                                    {448, 0, 32, 32}};
-        _registry.add_component<Annimation>(entity, Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
+        std::vector<std::array<int, 4>> annimation = {
+            {0, 0, 32, 32},   {32, 0, 32, 32},  {64, 0, 32, 32},  {96, 0, 32, 32},  {128, 0, 32, 32},
+            {160, 0, 32, 32}, {192, 0, 32, 32}, {224, 0, 32, 32}, {256, 0, 32, 32}, {288, 0, 32, 32},
+            {320, 0, 32, 32}, {352, 0, 32, 32}, {384, 0, 32, 32}, {416, 0, 32, 32}, {448, 0, 32, 32}};
+        _registry.add_component<Annimation>(entity,
+                                            Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
         this->updateIndexFromBinaryData("rocket_creation", index);
     } catch (const std::exception& e) {
         std::cerr << "An error occurred while creating the bonus" << std::endl;
@@ -608,15 +611,12 @@ bool RType::ProtocolParsing::parseBeamCreation(const std::string& message, int& 
         _registry.add_component<Health>(entity, Health{0, 0, false, true});
         path = std::string("assets") + PATH_SEPARATOR + "bonus" + PATH_SEPARATOR + "beam_bonus.png";
         _registry.add_component<Sprite>(entity, Sprite{path, {35, 30}, {0, 0}});
-        std::vector<std::array<int, 4>> annimation = {{0, 0, 32, 32}, {32, 0, 32, 32}, 
-                                                    {64, 0, 32, 32}, {96, 0, 32, 32}, 
-                                                    {128, 0, 32, 32}, {160, 0, 32, 32},
-                                                    {192, 0, 32, 32}, {224, 0, 32, 32}, 
-                                                    {256, 0, 32, 32}, {288, 0, 32, 32},
-                                                    {320, 0, 32, 32}, {352, 0, 32, 32},
-                                                    {384, 0, 32, 32}, {416, 0, 32, 32},
-                                                    {448, 0, 32, 32}};
-        _registry.add_component<Annimation>(entity, Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
+        std::vector<std::array<int, 4>> annimation = {
+            {0, 0, 32, 32},   {32, 0, 32, 32},  {64, 0, 32, 32},  {96, 0, 32, 32},  {128, 0, 32, 32},
+            {160, 0, 32, 32}, {192, 0, 32, 32}, {224, 0, 32, 32}, {256, 0, 32, 32}, {288, 0, 32, 32},
+            {320, 0, 32, 32}, {352, 0, 32, 32}, {384, 0, 32, 32}, {416, 0, 32, 32}, {448, 0, 32, 32}};
+        _registry.add_component<Annimation>(entity,
+                                            Annimation{0.1, annimation, 0, std::chrono::steady_clock::now()});
         this->updateIndexFromBinaryData("beam_creation", index);
     } catch (const std::exception& e) {
         std::cerr << "An error occurred while creating the bonus" << std::endl;
@@ -652,7 +652,8 @@ bool RType::ProtocolParsing::parseCloneCreation(const std::string& message, int&
         _registry.add_component<Tag>(entity, Tag{"bonus"});
         _registry.add_component<Velocity>(entity, Velocity{0, 0});
         _registry.add_component<Health>(entity, Health{0, 0, false, true});
-        std::string path = std::string("assets") + PATH_SEPARATOR + "player" + PATH_SEPARATOR + std::string("bot_friend.png");
+        std::string path = std::string("assets") + PATH_SEPARATOR + "player" + PATH_SEPARATOR
+                           + std::string("bot_friend.png");
         _registry.add_component<Sprite>(entity, Sprite{path, {263, 116}, {0, 0}});
         this->updateIndexFromBinaryData("beam_creation", index);
     } catch (const std::exception& e) {
@@ -1070,7 +1071,7 @@ bool RType::ProtocolParsing::parsePingClient(const std::string& message, int& in
 
     std::string timeCode(&message[index + 1], message.size() - index - 1);
 
-    auto now = std::chrono::system_clock::now();
+    auto now          = std::chrono::system_clock::now();
     std::time_t now_c = std::chrono::system_clock::to_time_t(now);
 
     std::tm localtm;
@@ -1134,7 +1135,8 @@ void RType::ProtocolParsing::setMediator(std::shared_ptr<IMediator> mediator) {
 
 void RType::ProtocolParsing::setGameSelected(const std::string& gameSelected) {
     try {
-        std::string gameConfigPath = std::string("config") + PATH_SEPARATOR + gameSelected + PATH_SEPARATOR + std::string("game_config.cfg");
+        std::string gameConfigPath = std::string("config") + PATH_SEPARATOR + gameSelected + PATH_SEPARATOR
+                                     + std::string("game_config.cfg");
         _gameConfig.readFile(gameConfigPath.c_str());
     } catch (const libconfig::FileIOException& fioex) {
         std::cerr << "I/O error while reading file." << std::endl;
@@ -1145,14 +1147,13 @@ void RType::ProtocolParsing::setGameSelected(const std::string& gameSelected) {
     loadAssetCfgEditorParsing(0);
 }
 
-void RType::ProtocolParsing::loadAssetCfgEditorParsing(size_t level)
-{
+void RType::ProtocolParsing::loadAssetCfgEditorParsing(size_t level) {
     try {
-        libconfig::Setting &levelConfig = _gameConfig.lookup("Menu.Game.level")[level];
-        std::string cfgAssetEditorPath = levelConfig.lookup("sceneConfig");
-        size_t startPos = 0;
-        std::string from = "/";
-        while((startPos = cfgAssetEditorPath.find(from, startPos)) != std::string::npos) {
+        libconfig::Setting& levelConfig = _gameConfig.lookup("Menu.Game.level")[level];
+        std::string cfgAssetEditorPath  = levelConfig.lookup("sceneConfig");
+        size_t startPos                 = 0;
+        std::string from                = "/";
+        while ((startPos = cfgAssetEditorPath.find(from, startPos)) != std::string::npos) {
             cfgAssetEditorPath.replace(startPos, from.length(), PATH_SEPARATOR);
             startPos += 2;
         }
@@ -1165,7 +1166,7 @@ void RType::ProtocolParsing::loadAssetCfgEditorParsing(size_t level)
         std::cerr << "Parse error at " << pex.getFile() << ":" << pex.getLine() << " - " << pex.getError()
                   << std::endl;
         throw std::runtime_error("Parse error");
-    } catch (std::exception &e) {
+    } catch (std::exception& e) {
         std::cerr << "Parse error: " << e.what() << std::endl;
     }
 }

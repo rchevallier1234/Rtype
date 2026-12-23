@@ -14,7 +14,7 @@
 namespace NetworkLib {
     class IServer {
         public:
-            virtual ~IServer(){};
+            virtual ~IServer() {};
             virtual bool hasMessages()                                                     = 0;
             virtual void sendToClient(const char* message, size_t size, uint32_t clientID) = 0;
             virtual std::pair<std::string, uint32_t> popMessage()                          = 0;

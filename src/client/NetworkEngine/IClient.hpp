@@ -15,7 +15,7 @@
 namespace NetworkLib {
     class IClient {
         public:
-            virtual ~IClient(){};
+            virtual ~IClient() {};
 
             /**
              * @brief Check if the client has a message

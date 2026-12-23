@@ -22,9 +22,9 @@
 #include <mutex>
 
 #ifdef _WIN32
-    #define NOMINMAX
-    #include <windows.h>
-    #define PATH_SEPARATOR "\\"
+#define NOMINMAX
+#include <windows.h>
+#define PATH_SEPARATOR "\\"
 #else
 #include <unistd.h>
 #define PATH_SEPARATOR "/"
@@ -104,7 +104,9 @@ namespace RType {
                 _isOffline = isOffline;
             }
 
-            void setEnd() {_running = false;}
+            void setEnd() {
+                _running = false;
+            }
 
         protected:
         private:
@@ -119,7 +121,7 @@ namespace RType {
             std::shared_ptr<Camera> _camera;
             std::shared_ptr<std::mutex> _mutex;
             std::string _gameSelected;
-            bool _running = true;
+            bool _running   = true;
             bool _isOffline = false;
     };
 } // namespace RType
