@@ -119,10 +119,14 @@ Download the latest release package from the [Releases](https://github.com/rchev
 For more details, see [Linux Installation Guide](documentation/LINUX_INSTALL.md).
 
 **Windows:**
-1. Download the Windows release archive.
-2. Right-click `windows_installer.exe` and run it as Administrator.
-3. Follow the prompts (accept installing the required dependencies to build and run the project).
-4. The project will compile and be ready to use.
+1. Download and extract the Windows release archive (`r-type_windows_release.zip`).
+2. Open PowerShell as Administrator in the extracted folder.
+3. Run the installer script:
+   ```powershell
+   Set-ExecutionPolicy Bypass -Scope Process -Force
+   .\install.ps1
+   ```
+4. Follow the prompts to install the required dependencies and compile the project.
 
 For more details, see [Windows Installation Guide](documentation/WINDOWS_INSTALL.md).
 
