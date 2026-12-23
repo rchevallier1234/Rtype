@@ -152,11 +152,11 @@ void Systems::annimation_system(Registry& reg) {
             float elapsed_seconds = std::chrono::duration_cast<std::chrono::milliseconds>(fs).count();
             if (elapsed_seconds >= annimation->annimationSpeed * 1000) {
                 annimation->lastExecution = std::chrono::steady_clock::now();
-                annimation->index++;
-                sprite->rectPos[0] =
-                    annimation->annimation[annimation->index % annimation->annimation.size() - 1][0];
-                sprite->rectPos[1] =
-                    annimation->annimation[annimation->index % annimation->annimation.size() - 1][1];
+                if (!annimation->annimation.empty()) {
+                    annimation->index  = (annimation->index + 1) % annimation->annimation.size();
+                    sprite->rectPos[0] = annimation->annimation[annimation->index][0];
+                    sprite->rectPos[1] = annimation->annimation[annimation->index][1];
+                }
             }
         }
     }
