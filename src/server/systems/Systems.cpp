@@ -319,16 +319,16 @@ struct SpatialHash {
     std::vector<size_t> getNearbyEntities(int x, int y) const {
         std::vector<size_t> nearbyEntities;
         
-        // Pre compute the offsets for the 8 adjacent cells
-        std::array<int, 9> offsets = {
-            -1, -1, 0,   // Top-left, Top, Top-right
-            -1,  0, 0,   // Left, Center, Right
-            -1,  1, 0    // Bottom-left, Bottom, Bottom-right
-        };
+        // Precompute the (dx, dy) offsets for the cell and its 8 adjacent cells
+        constexpr std::array<std::array<int, 2>, 9> offsets = {{
+            {{-1, -1}}, {{0, -1}}, {{1, -1}}, // Top-left,    Top,    Top-right
+            {{-1,  0}}, {{0,  0}}, {{1,  0}}, // Left,        Center, Right
+            {{-1,  1}}, {{0,  1}}, {{1,  1}}  // Bottom-left, Bottom, Bottom-right
+        }};
 
-        // Iterate over the 8 adjacent cells
-        for (size_t i = 0; i < offsets.size(); i += 1) {
-            int adjacentCellKey = hash(x + offsets[i] * cellSize, y + offsets[i + 1] * cellSize);
+        // Iterate over the cell and its 8 adjacent cells
+        for (const auto& [dx, dy] : offsets) {
+            int adjacentCellKey = hash(x + dx * cellSize, y + dy * cellSize);
             auto it = grid.find(adjacentCellKey);
             if (it != grid.end()) { // If the cell exists
                 nearbyEntities.insert(nearbyEntities.end(), it->second.begin(), it->second.end());
