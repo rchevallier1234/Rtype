@@ -58,7 +58,7 @@ more details on the installation, check the documentation file: `./documentation
 4. [Contributing](CONTRIBUTING.md) (see doc: `./CONTRIBUTING.md`)
 5. [Windows Installation](documentation/WINDOWS_INSTALL.md) (see doc: `./documentation/WINDOWS_INSTALL.md`)
 
-To have a clear representation of the project, you can check the file `./documentation/docs/html/index.html` which is the doxygen documentation of the project.
+To generate the Doxygen documentation locally, run `make doc` and open `./docs/html/index.html`.
 
 ## Developing
 

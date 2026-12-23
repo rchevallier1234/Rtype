@@ -35,14 +35,25 @@ CMakeCache.txt
 CMakeFiles
 *.cmake
 build/
+release/build/
+tests/build/
+src/asset_editor/build/
+
+# Documentation
+docs/
+documentation/docs/
 
 # Binary files
 r-type_server
 r-type_client
 r-type_asset_editor
+*.exe
 
-# Vscode
+# Tooling & IDE
+compile_commands.json
 .vscode/
+.idea/
 
-# Dynamic libraries
-*.so
+# OS files
+.DS_Store
+Thumbs.db

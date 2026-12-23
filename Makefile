@@ -5,7 +5,7 @@
 ## Makefile
 ##
 
-.PHONY: all clean fclean re tests_run release
+.PHONY: all clean fclean re tests_run release doc
 
 # Colors
 GREEN = \033[1;32m
@@ -72,3 +72,8 @@ tests_run:
 	@cd tests/build && cmake .. && make
 	@./tests/build/tests_client
 	@echo "$(SUCCESS) Tests executed successfully"
+
+doc:
+	@echo "$(RUNNING) Generating Doxygen documentation"
+	@doxygen Doxyfile
+	@echo "$(SUCCESS) Documentation generated in docs/"
