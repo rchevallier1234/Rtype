@@ -11,7 +11,8 @@ on:
 jobs:
   build_linux:
     name: Build (Linux)
-    runs-on: ubuntu-latest
+    # Pinned to Ubuntu 24.04 for SFML 2.6 (ubuntu-latest ships SFML 3.x, incompatible with SFML 2.x API)
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

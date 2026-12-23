@@ -51,7 +51,7 @@
 
 - **C++17** compatible compiler (`g++` / `clang++` / MSVC)
 - **CMake** >= 3.10
-- **SFML** 2.5 (`system`, `window`, `graphics`, `network`, `audio`)
+- **SFML** 2.x (2.5 / 2.6: `system`, `window`, `graphics`, `network`, `audio` — not compatible with SFML 3.x)
 - **Boost** >= 1.70 (including `Boost.Asio`)
 - **libconfig++**
 - **Doxygen** *(optional, to generate API documentation with `make doc`)*
